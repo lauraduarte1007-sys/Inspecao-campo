@@ -1,7 +1,7 @@
 /* Inspeção Estrutural — funciona sem internet.
    O app abre na hora a partir do aparelho e se atualiza sozinho em segundo plano quando há conexão.
    Os dados (banco da equipe) nunca passam por este cache. */
-const V = 'inspecao-campo-721be406dc';
+const V = 'inspecao-campo-7a79d363c0';
 const SHELL = ['./', './index.html', './config.js', './firebase.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
