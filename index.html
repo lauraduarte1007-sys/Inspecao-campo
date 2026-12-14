@@ -72,6 +72,7 @@ textarea{min-height:92px;resize:vertical}
 .tile .im button{position:absolute;top:5px;right:5px;width:34px;height:34px;border-radius:50%;border:0;background:#000b;color:#fff;cursor:pointer;font-size:15px}
 .tile input{min-height:38px;font-size:14px;padding:6px 9px}
 .cap{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}.cap .btn{flex:1 1 140px}
+.ens{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;margin:6px 0}.ensh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .sec{border-top:1px solid var(--line);margin-top:22px;padding-top:4px}
 .sec>h3{margin-top:14px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.sec>h3 small{font-size:13px;color:var(--mut);font-weight:500}
 .seg{display:flex;gap:4px}.seg label{flex:1;position:relative}
@@ -157,7 +158,7 @@ const serial=s=>Math.round((Date.parse(s+'T00:00:00Z')-Date.UTC(1899,11,30))/864
 const nrm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const cl=v=>String(v??'').replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'');
 const pl=(n,s,p)=>`${n} ${n==1?s:p}`;
-const MAXF=2,MAXG=4,LSK='inspEstr.v1';
+const MAXF=2,MAXG=4,MAXE=2,LSK='inspEstr.v1';
 const CAM={on:false,t:'',s:null,denied:false,torch:false,q:0,tc:false,z:1,zh:false,zc:null,zk:1,zmin:1,zmax:1,zst:.01,zp:[],zbusy:false};
 const canCam=()=>SA&&!CAM.denied&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&window.isSecureContext;
 const camBtn=(t,l,p)=>canCam()?`<button class="btn${p?' pri':''}" data-a="cam" data-t="${t}">${IC.cam} ${l}</button>`:`<label class="btn up${p?' pri':''}">${IC.cam} ${l}<input type="file" accept="image/*" capture="environment" data-up="${t}"></label>`;
@@ -374,7 +375,7 @@ function mkFb(cfg){let F=null,auth=null,db=null,uid=null;const mail=m=>m+'@matri
 /* ---------- sincronização: envia o que mudou aqui e busca só o que mudou no banco ---------- */
 function updSt(net){if(net!==undefined)netDown=!!net;if(MODE==='local'){st('Salvo neste aparelho');return}if(AU.st!=='in'){st('');return}
   const n=dirty.size,off=netDown||navigator.onLine===false;st(n?(off?`Sem conexão — ${n} pendente${n>1?'s':''}`:'Sincronizando…'):lastErr||(off?'Sem conexão — tudo salvo no aparelho':synced0?'Sincronizado':'Sincronizando…'))}
-function saveLS(){const a=[...docs.values()];try{localStorage.setItem(LSK,JSON.stringify(a))}catch(e){try{localStorage.setItem(LSK,JSON.stringify(a.map(o=>o.kind==='anom'?{...o,fotos:o.fotos.map(f=>({...f,t:''}))}:o)))}catch(e2){}}}
+function saveLS(){const a=[...docs.values()];try{localStorage.setItem(LSK,JSON.stringify(a))}catch(e){try{localStorage.setItem(LSK,JSON.stringify(a.map(o=>o.kind==='anom'?{...o,fotos:o.fotos.map(f=>({...f,t:''})),ensaios:ensL(o).map(e=>({...e,fotos:e.fotos.map(f=>({...f,t:''}))}))}:o)))}catch(e2){}}}
 function saveMeta(){IDB.put('meta','sync',{dirty:[...dirty]})}
 function mark(id,op){dirty.set(id,{op,v:++seq});saveMeta()}
 function later(ms){clearTimeout(ft);ft=setTimeout(flush,ms);if(!flushing)updSt()}
@@ -403,7 +404,7 @@ addEventListener('online',()=>{if(syncOn){later(200);live()}});
 addEventListener('offline',()=>updSt());
 function applyRemote(L){let ch=false;
   for(const r of L){if(!r||!okId(r.id)||dirty.has(r.id))continue;const l=docs.get(r.id);
-    if(r.del){if(l){docs.delete(r.id);IDB.del('docs',r.id);(l.kind==='anom'?l.fotos:l.kind==='insp'?l.gerais:[]).forEach(f=>{fmem.delete(f.id);IDB.del('fotos',f.id)});ch=true}continue}
+    if(r.del){if(l){docs.delete(r.id);IDB.del('docs',r.id);(l.kind==='anom'?fotosAll(l):l.kind==='insp'?l.gerais:[]).forEach(f=>{fmem.delete(f.id);IDB.del('fotos',f.id)});ch=true}continue}
     let o=null;try{o=norm(Object.assign(JSON.parse(r.j),{id:r.id}))}catch(e){}
     if(o&&(!l||o.updated>l.updated)){docs.set(o.id,o);IDB.put('docs',o.id,o);ch=true}}
   if(ch){if(!idbOK)saveLS();onRemote()}}
@@ -427,7 +428,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden||!syncOn)re
 async function startSync(){if(syncOn||!B)return;syncOn=true;synced0=false;
   const c=await IDB.get('meta','cursor');
   if(!c||c.bk!==BK){cursor=0;const fids=new Set();   /* primeira vez deste aparelho neste banco: envia o que só existe aqui */
-    for(const o of docs.values()){if(!dirty.has(o.id))mark(o.id,'d');for(const f of (o.kind==='insp'?o.gerais:o.kind==='anom'?o.fotos:[]))fids.add(f.id)}
+    for(const o of docs.values()){if(!dirty.has(o.id))mark(o.id,'d');for(const f of (o.kind==='insp'?o.gerais:o.kind==='anom'?fotosAll(o):[]))fids.add(f.id)}
     for(const id of fids)if(!dirty.has(id)&&await fLocal(id))mark(id,'f');
     IDB.put('meta','cursor',{bk:BK,v:0})}
   else cursor=+c.v||0;
@@ -498,6 +499,26 @@ async function putTeamTpl(T){const P=tplPack(Object.assign({},T,{ver:nid(),em:Da
 
 /* ---------- fotos ---------- */
 function normF(f){if(!f||typeof f!=='object'||!okId(f.id))return null;return{id:f.id,w:+f.w||0,h:+f.h||0,t:okImg(f.t)?f.t:'',leg:typeof f.leg==='string'?f.leg:'',ts:+f.ts||0}}
+/* ensaios do item: vários por item; cada um com resultados, observações, evidência (texto) e até MAXE fotos.
+   O campo antigo "ensaio" (um nome) vira o primeiro ensaio e continua guardado com os nomes, para versões antigas do app */
+const ensL=a=>a&&Array.isArray(a.ensaios)?a.ensaios:[];
+const fotosAll=a=>[...((a&&a.fotos)||[]),...ensL(a).flatMap(e=>e.fotos||[])];
+const ensTem=e=>!!(String(e.info||'').trim()||String(e.obs||'').trim()||String(e.evid||'').trim()||(e.fotos||[]).length);
+const ensVazio=e=>!e.nome&&!ensTem(e);
+function ensNorm(o){const E=Array.isArray(o.ensaios)?o.ensaios:String(o.ensaio||'').split(/;\s*/).filter(Boolean).map(n=>({nome:n}));
+  o.ensaios=E.filter(e=>e&&typeof e==='object').map(e=>({nome:String(e.nome??''),info:String(e.info??''),obs:String(e.obs??''),evid:String(e.evid??''),fotos:(Array.isArray(e.fotos)?e.fotos:[]).map(normF).filter(Boolean)}));
+  o.ensaio=o.ensaios.map(e=>e.nome).filter(Boolean).join('; ');return o}
+function ensHTML(a,lab){const E=ensL(a),L=(CFG.L&&CFG.L.ensaio)||[],fm=j=>{const t=S.fora&&S.fora.k==='ens:'+j?S.fora.t:'';if(t)S.fora=null;return t?`<p class="note" role="status">${esc(t)}</p>`:''};
+  return `<div class="f w"><span>${esc(lab.ensaio||'Ensaio complementar recomendado')}${E.length>1?` (${E.length})`:''}</span>
+  ${E.map((e,j)=>`<div class="ens"><div class="ensh"><b>Ensaio ${j+1}</b><button class="btn sm del" data-a="rmEns" data-ej="${j}">${S.ensArm===j?'Toque de novo para remover':'Remover'}</button></div>
+   <label class="f"><span>Ensaio</span><select data-ek="nome" data-ej="${j}"><option value="">—</option>${optH(L,e.nome)}</select></label>
+   <label class="f"><span>Informações do ensaio (resultados)</span><textarea data-ek="info" data-ej="${j}" placeholder="Valores medidos, pontos ensaiados, data, laboratório…">${esc(e.info)}</textarea></label>
+   <label class="f"><span>Observações do ensaio</span><textarea data-ek="obs" data-ej="${j}" placeholder="Observações sobre os resultados">${esc(e.obs)}</textarea></label>
+   <label class="f"><span>Evidência (nº do laudo, arquivo ou link)</span><input data-ek="evid" data-ej="${j}" value="${esc(e.evid)}" placeholder="Ex.: Laudo 123/2026, pasta da obra ou link"></label>
+   <div class="f"><span>Fotos de evidência <span class="mut">${e.fotos.length} de ${MAXE}</span></span>${fm(j)}
+    ${e.fotos.length?`<div class="tiles">${e.fotos.map((f,k)=>`<div class="tile"><div class="im" ${bgFull(f)}><button data-a="rmEf" data-ej="${j}" data-k="${k}" aria-label="Remover foto ${k+1} do ensaio ${j+1}">✕</button></div></div>`).join('')}</div>`:''}
+    ${e.fotos.length<MAXE?`<div class="cap">${camBtn('ens:'+j,'Câmera')}<label class="btn up">${IC.img} Galeria<input type="file" accept="image/*" multiple data-up="ens:${j}"></label></div>`:''}</div></div>`).join('')}
+  <button class="btn sm" data-a="addEns" style="align-self:flex-start">+ Adicionar ensaio</button></div>`}
 function putPhoto(id,rec){fmem.set(id,rec);IDB.put('fotos',id,rec).then(ok=>{if(ok&&fmem.get(id)===rec)fmem.delete(id)});mark(id,'f');later(800)}
 async function fLocal(id){if(fmem.has(id))return fmem.get(id);const r=await IDB.get('fotos',id);return r&&okImg(r.data)?r:null}
 async function getPhoto(id){const l=await fLocal(id);if(l)return l;if(!B||AU.st!=='in')return null;
@@ -530,7 +551,7 @@ function norm(o){
     for(const k of ['cd','g','u','t']){const n=parseInt(o[k],10);o[k]=n>=0&&n<=5?n:''}
     const q=parseFloat(String(o.qtd??'').replace(',','.'));o.qtd=isFinite(q)?q:'';
     let mig=false;
-    o.fotos=(Array.isArray(o.fotos)?o.fotos:[]).map(f=>{if(typeof f==='string'){if(!okImg(f))return null;mig=true;const id=nid();putPhoto(id,{data:f,w:0,h:0});return{id,w:0,h:0,t:'',leg:'',ts:0}}return normF(f)}).filter(Boolean);
+    o.fotos=(Array.isArray(o.fotos)?o.fotos:[]).map(f=>{if(typeof f==='string'){if(!okImg(f))return null;mig=true;const id=nid();putPhoto(id,{data:f,w:0,h:0});return{id,w:0,h:0,t:'',leg:'',ts:0}}return normF(f)}).filter(Boolean);ensNorm(o);
     if(mig)setTimeout(()=>{if(docs.get(o.id)===o)persist(o)},0);
     return o}
   return null}
@@ -540,7 +561,7 @@ const anoms=id=>[...docs.values()].filter(o=>o.kind==='anom'&&o.insp===id).sort(
 const insps=()=>[...docs.values()].filter(o=>o.kind==='insp').sort((a,b)=>b.updated-a.updated);
 const pick=(list,v)=>(list||[]).includes(v)?v:((list||[])[0]??'');
 function newInsp(d){const o={kind:'insp',id:nid(),created:Date.now(),v3:1,gerais:[],d:Object.assign({data:today()},d||{})};persist(o);return o}
-function newAnom(insp,a){const l=S.last;return Object.assign({kind:'anom',id:nid(),insp,created:Date.now(),v3:1,elem:l.elem||'',mat:l.mat||'',manif:'',causa:'',orig:'',loc:l.loc||'',descr:'',cd:'',af:'',fe:'',vi:'',g:'',u:'',t:'',acao:'',ensaio:'',qtd:'',unidq:'',resp:l.resp||'',fotos:[]},a||{})}
+function newAnom(insp,a){const l=S.last;return ensNorm(Object.assign({kind:'anom',id:nid(),insp,created:Date.now(),v3:1,elem:l.elem||'',mat:l.mat||'',manif:'',causa:'',orig:'',loc:l.loc||'',descr:'',cd:'',af:'',fe:'',vi:'',g:'',u:'',t:'',acao:'',ensaio:'',qtd:'',unidq:'',resp:l.resp||'',fotos:[]},a||{}))}
 function exemplo(){const L=CFG.L,P=(k,v)=>pick(L[k],v),MP=(m,v)=>pick((CFG.dep&&CFG.dep.map[m])||L.manif,v);
   const i=newInsp({unid:P('unid','Várzea dos Lopes'),rt:'Eng. responsável (exemplo) · CREA 000000/MG · ART 0000000',os:'OS-0001 (exemplo)',tipo:P('tipo','Transportador de correia'),tag:'TC-101 (exemplo)',crit:P('crit','B'),idade:'18',projeto:P('projeto','SIM'),info:'Inspeção de exemplo para conhecer o app. Pode excluir.'});
   const t0=Date.now();
@@ -641,6 +662,7 @@ const fsafe=s=>String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(
 async function fotosDe(i){const tag=fsafe(i.d.tag||'ativo'),L=[],A=anoms(i.id);
   i.gerais.forEach((f,j)=>L.push({f,n:`${tag} - Geral ${j+1}${f.leg?' - '+fsafe(f.leg):''}`}));
   A.forEach((a,k)=>a.fotos.forEach((f,j)=>L.push({f,n:`${tag} - Item ${String(k+1).padStart(2,'0')} - ${fsafe(a.loc||a.elem||a.manif||'item')} - foto ${j+1}${f.leg?' - '+fsafe(f.leg):''}`})));
+  A.forEach((a,k)=>ensL(a).forEach((e,j)=>e.fotos.forEach((f,m)=>L.push({f,n:`${tag} - Item ${String(k+1).padStart(2,'0')} - ensaio ${j+1}${e.nome?' - '+fsafe(e.nome):''} - evidência ${m+1}`}))));
   const out=[],seen=new Set();let miss=0;
   for(const x of L){const r=await getPhoto(x.f.id);if(!r){miss++;continue}let n=x.n.slice(0,150);for(let k=2;seen.has(n.toLowerCase());k++)n=x.n.slice(0,140)+' ('+k+')';seen.add(n.toLowerCase());
     out.push(new File([b64u8(r.data)],n+'.jpg',{type:'image/jpeg'}))}
@@ -661,7 +683,7 @@ function vList(){
   const L=insps(),na=[...docs.values()].filter(o=>o.kind==='anom').length;
   $('#main').innerHTML=`<h2>Inspeções</h2>${whoHTML()}${instHTML()}
   ${CFG?`<div class="hero">${frameSVG(na)}<div class="row sb"><span class="mut">Modelo: ${esc(CFG.name)}</span><button class="btn pri" data-a="nova">+ Nova inspeção</button></div></div>`:tplBusy?`<div class="empty"><p><b>${MODE==='local'?'Carregando':'Baixando'} o modelo do relatório…</b></p></div>`:MODE!=='local'&&!isAdm()?`<div class="empty"><p><b>Aguardando o modelo do relatório</b></p><p class="mut">Um administrador precisa enviar o arquivo do modelo. Depois disso, ele chega aqui sozinho.</p>${tplErr?`<p class="note">${esc(tplErr)}</p>`:''}<button class="btn sm" data-a="tplchk">Verificar de novo</button></div>`:MODE!=='local'?`<div class="empty"><p><b>Envie o modelo do relatório (.xlsx)</b></p><p class="mut">Escolha o arquivo “Relatório de Inspeção Estrutural - rev1.xlsx”. Ele fica guardado no banco, só para logins ativos, e todos os usuários passam a recebê-lo automaticamente.</p><label class="btn pri up">Escolher arquivo do modelo<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-up="tpl"></label>${tplErr?`<p class="note">${esc(tplErr)}</p>`:''}</div>`:`<div class="empty"><p><b>Carregue o modelo do relatório (.xlsx)</b></p><p class="mut">Escolha o arquivo “Relatório de Inspeção Estrutural - rev1.xlsx”. Ele fica guardado neste aparelho e o app passa a usar as listas, os critérios e o layout dele.</p><label class="btn pri up">Escolher arquivo do modelo<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-up="tpl"></label>${tplErr?`<p class="note">${esc(tplErr)}</p>`:''}</div>`}
-  ${CFG?(L.length?L.map(i=>{const s=sumOf(i),nf=s.A.reduce((n,a)=>n+a.fotos.length,0)+i.gerais.length,d=i.d;
+  ${CFG?(L.length?L.map(i=>{const s=sumOf(i),nf=s.A.reduce((n,a)=>n+fotosAll(a).length,0)+i.gerais.length,d=i.d;
     return `<button class="card" data-open="${esc(i.id)}"><span class="cth" ${bg(i.gerais[0])}>${i.gerais.length?'':'sem foto'}</span><span class="cb"><b>${esc(d.tag||'Ativo sem TAG')}</b><span class="mut">${esc([d.tipo,d.unid].filter(Boolean).join(' · '))}</span><span class="mut">${esc([fdate(d.data),pl(s.A.length,'item','itens'),pl(nf,'foto','fotos'),MODE!=='local'&&i.cri?'por '+i.cri.nome:''].filter(Boolean).join(' · '))}</span><span class="bds">${s.nivel?badge(CFG.calc.risk,s.nivel,'Risco '+s.pmax):''}${s.prio?badge(CFG.calc.gutp,s.prio,'GUT '+s.gmax):''}${s.venc?`<span class="bd pe">${pl(s.venc,'prazo vencido','prazos vencidos')}</span>`:''}</span></span></button>`}).join('')
     :`<div class="empty"><p><b>Nenhuma inspeção ainda.</b></p><p class="mut">Comece uma em branco ou abra um exemplo preenchido para ver a planilha pronta.</p></div>`):''}
   <h3>Mais opções</h3><div class="row">${MODE==='local'||isAdm()?`<button class="btn sm" data-a="ex" ${CFG?'':'disabled'}>Abrir exemplo</button>`:''}<button class="btn sm" data-a="exp" ${dl?'':'hidden'}>Backup completo (com fotos)</button>${MODE==='local'||isAdm()?'<button class="btn sm" data-a="imp">Restaurar backup</button>':''}${CFG&&MODE==='local'?'<label class="btn sm up">Trocar modelo (.xlsx)<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-up="tpl"></label>':''}</div>
@@ -701,13 +723,13 @@ function tItens(i){
   :`<div class="empty"><p><b>Nenhum item registrado.</b></p><p class="mut">Fotografe o elemento e complete o diagnóstico, o risco e a GUT.</p></div>`}`;
   hydrate($('#tb'))}
 function tRel(i){
-  const s=sumOf(i),p=pend(i),c=CFG.calc,nf=s.A.reduce((n,a)=>n+a.fotos.length,0)+i.gerais.length,mx=Math.max(1,...s.byR.map(x=>x[1]),...s.byG.map(x=>x[1]));
+  const s=sumOf(i),p=pend(i),c=CFG.calc,nf=s.A.reduce((n,a)=>n+fotosAll(a).length,0)+i.gerais.length,mx=Math.max(1,...s.byR.map(x=>x[1]),...s.byG.map(x=>x[1]));
   const bars=(rows,data)=>`<div class="bars">${data.map(([l,n],k)=>`<div class="bar"><span>${esc(l)}</span><i style="width:${(n/mx*100).toFixed(1)}%;background:${LV[Math.min(k,3)]}"></i><span>${n}</span></div>`).join('')}</div>`;
   $('#tb').innerHTML=`<section class="xl"><h3>Exportar no modelo</h3>
    ${p.length?`<p class="mut" style="margin:0">Itens a completar antes de emitir:</p><ul class="chk">${p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<ul class="chk ok"><li>Dados gerais e itens completos</li></ul>'}
    <div class="row"><button class="btn${SA?'':' pri'}" data-a="xlsx" ${dl?'':'disabled'}>${IC.xl} ${SA?'Gerar planilha (.xlsx)':'Exportar planilha (.xlsx)'}</button></div><div id="xres"></div>
    ${dlKnown&&!dl?'<p class="note">O download não está disponível nesta visualização. Abra o app pelo link, no navegador.</p>':''}
-   <p class="note">Preenche o arquivo “${esc(CFG.name)}”: dados gerais, foto geral do ativo e uma linha por item, com até ${MAXF} fotos no registro fotográfico (${pl(nf,'foto','fotos')} nesta inspeção). Pontuação, nível de risco, GUT, prioridade e prazo continuam como fórmulas do modelo, e o Resumo e os gráficos se atualizam ao abrir. As linhas que sobrarem ficam ocultas — é só reexibir para acrescentar itens.</p></section>
+   <p class="note">Preenche o arquivo “${esc(CFG.name)}”: dados gerais, foto geral do ativo e uma linha por item, com até ${MAXF} fotos no registro fotográfico (${pl(nf,'foto','fotos')} nesta inspeção). Pontuação, nível de risco, GUT, prioridade e prazo continuam como fórmulas do modelo, e o Resumo e os gráficos se atualizam ao abrir. As linhas que sobrarem ficam ocultas — é só reexibir para acrescentar itens. Os ensaios de cada item saem na coluna do ensaio, um por linha; quando algum ensaio tem resultado, evidência ou foto, a tabela ganha colunas no fim, sob RESULTADOS DOS ENSAIOS.</p></section>
   <section class="xl"><h3>Fotos da inspeção</h3><p class="mut" style="margin:0">${pl(nf,'foto','fotos')}: as gerais do ativo e as dos itens, com o número do item e a localização no nome do arquivo.</p>
    <div class="row"><button class="btn" data-a="fotos" ${nf?'':'disabled'}>${IC.img} Baixar fotos</button></div><div id="fres"></div></section>
   <h3>Resumo</h3>
@@ -720,7 +742,7 @@ let dT=0,nT=0;
 function saveDraft(now){clearTimeout(dT);const go=()=>{S.ed?IDB.put('meta','draft',{ed:S.ed,newF:S.newF,rmF:S.rmF,cur:S.cur,ts:Date.now()}):IDB.del('meta','draft')};if(now)go();else dT=setTimeout(go,300)}
 let navOK=false;
 function saveNav(){if(!navOK)return;clearTimeout(nT);nT=setTimeout(()=>IDB.put('meta','nav',{view:S.view,cur:S.cur,tab:S.tab,ts:Date.now()}),200)}
-function openA(a){S.ed=clone(a);S.newF=[];S.rmF=[];S.delArm=false;S.critOpen=null;saveDraft(true);drawSheet();$('#sheet').classList.add('on');$('#sheet').scrollTop=0;document.body.style.overflow='hidden'}
+function openA(a){S.ed=ensNorm(clone(a));S.ensArm=null;S.newF=[];S.rmF=[];S.delArm=false;S.critOpen=null;saveDraft(true);drawSheet();$('#sheet').classList.add('on');$('#sheet').scrollTop=0;document.body.style.overflow='hidden'}
 function closeA(saved){if(!saved)S.newF.forEach(dropPhoto);S.newF=[];S.rmF=[];$('#sheet').classList.remove('on');$('#sheet').innerHTML='';document.body.style.overflow='';S.ed=null;saveDraft(true);render()}
 const catOf=(mat,m)=>{if(!m)return null;const M=nrm(m),L=CFG.cat.filter(x=>!mat||!x.mat||x.mat===mat);return L.find(x=>nrm(x.name)===M)||L.find(x=>{const n=nrm(x.name).split(' (')[0];return n&&(M.startsWith(n)||n.startsWith(M.split(' (')[0]))})||null};
 const ensOf=e=>(CFG.L.ensaio||[]).find(x=>{const a=nrm(x),b=nrm(e);return a===b||a.startsWith(b)||b.startsWith(a.split(' (')[0])});
@@ -747,7 +769,7 @@ function drawSheet(){
    <label class="f"><span>${esc(lab.elem)}</span>${sel('elem',L.elem)}</label>
    <div class="f"><span>${esc(lab.mat)}</span>${seg('mat',L.mat||[])}</div>
    <label class="f w"><span>${esc(lab.manif)}</span>${sel('manif',manifL,a.mat?'—':'Escolha o material ou a manifestação')}</label>
-   ${ct?`<div class="f w help"><p><b>Sintomas típicos:</b> ${esc(ct.sint)}</p><p><b>Mecanismos e causas prováveis:</b> ${esc(ct.causa)}</p>${ens.length?`<p style="margin-bottom:0"><b>Ensaios recomendados</b> (toque para usar):</p><div class="chips">${ens.map(e=>`<button class="chip" data-ens="${esc(e)}" aria-pressed="${a.ensaio===e}">${esc(e)}</button>`).join('')}</div>`:''}</div>`:''}
+   ${ct?`<div class="f w help"><p><b>Sintomas típicos:</b> ${esc(ct.sint)}</p><p><b>Mecanismos e causas prováveis:</b> ${esc(ct.causa)}</p>${ens.length?`<p style="margin-bottom:0"><b>Ensaios recomendados</b> (toque para usar):</p><div class="chips">${ens.map(e=>`<button class="chip" data-ens="${esc(e)}" aria-pressed="${ensL(a).some(x=>x.nome===e)}">${esc(e)}</button>`).join('')}</div>`:''}</div>`:''}
    <label class="f"><span>${esc(lab.causa)}</span>${sel('causa',L.causa)}</label>
    <label class="f"><span>${esc(lab.orig)}</span>${sel('orig',L.orig)}</label>
    <label class="f w"><span>Descrição</span><textarea data-ak="descr" placeholder="O que foi observado: extensão, abertura, dimensões…">${esc(a.descr)}</textarea><small>Na planilha, localização e descrição vão juntas na coluna “${esc(lab.descr)}”, com a localização primeiro.</small></label>
@@ -765,7 +787,7 @@ function drawSheet(){
   <div class="res" id="rres">${resHTML(s,a)}</div>
   <section class="sec"><h3>Tratativa e controle</h3><div class="grid">
    <label class="f w"><span>${esc(lab.acao)}</span><textarea data-ak="acao">${esc(a.acao)}</textarea></label>
-   <label class="f w"><span>${esc(lab.ensaio)}</span>${sel('ensaio',L.ensaio)}</label>
+   ${ensHTML(a,lab)}
    <label class="f"><span>${esc(lab.qtd)}</span><input data-ak="qtd" type="number" inputmode="decimal" step="any" min="0" value="${esc(a.qtd)}"></label>
    <label class="f"><span>${esc(lab.unidq)}</span>${sel('unidq',L.unidq)}</label>
    <label class="f w"><span>${esc(lab.resp)}</span>${sel('resp',L.resp)}</label></div></section>
@@ -828,15 +850,35 @@ async function buildXlsx(i){
   const doc=X(P[C.path]),h=cellHelpers(doc),Sc=A.map(a=>score(a,d)),num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:''};
   const hv={};const setH=(k,v)=>{h.put(C.hdr[k],v);hv[C.hdr[k]]=v};
   ['unid','rt','os','tipo','tag','crit','projeto','info'].forEach(k=>setH(k,d[k]||''));setH('data',isDate(d.data)?serial(d.data):(d.data||''));const ida=num(d.idade);setH('idade',ida===''?(d.idade||''):ida);
-  const iv=(a,s,k,r)=>k==='descr'?joinDL(a):k==='pont'?(s.pont??''):k==='nivel'?s.nivel:k==='gut'?(s.gut??''):k==='prio'?s.prio:k==='prazo'?(s.prazo?serial(s.prazo):''):k==='num'?(a.elem?r-C.numOff:''):['cd','g','u','t'].includes(k)?(a[k]===''?'':+a[k]):k==='qtd'?num(a.qtd):(a[k]??'');
+  const iv=(a,s,k,r)=>k==='ensaio'?ensL(a).map(e=>e.nome).filter(Boolean).join('\n'):k==='descr'?joinDL(a):k==='pont'?(s.pont??''):k==='nivel'?s.nivel:k==='gut'?(s.gut??''):k==='prio'?s.prio:k==='prazo'?(s.prazo?serial(s.prazo):''):k==='num'?(a.elem?r-C.numOff:''):['cd','g','u','t'].includes(k)?(a[k]===''?'':+a[k]):k==='qtd'?num(a.qtd):(a[k]??'');
   const IN=['elem','mat','manif','causa','orig','descr','cd','af','fe','vi','g','u','t','acao','ensaio','qtd','unidq','resp'],OUT=['num','pont','nivel','gut','prio','prazo'];
   A.forEach((a,k)=>{const r=C.first+k;IN.forEach(f=>h.put(K[f]+r,iv(a,Sc[k],f,r)));OUT.forEach(f=>h.cache(K[f]+r,iv(a,Sc[k],f,r)))});
   for(let r=C.first;r<=C.last;r++){const el=h.getRow(r);if(r<C.first+A.length)el.removeAttribute('hidden');else el.setAttribute('hidden','1')}
   const pmax=Math.max(0,...Sc.map(s=>s.pont||0)),gmax=Math.max(0,...Sc.map(s=>s.gut||0)),sv={};
   if(C.sum.nota)sv[C.sum.nota]=pmax;if(C.sum.gutmax)sv[C.sum.gutmax]=gmax;if(C.sum.nivel)sv[C.sum.nivel]=pmax===0?'—':lvl(C.calc.risk,pmax);if(C.sum.prio)sv[C.sum.prio]=gmax===0?'—':lvl(C.calc.gutp,gmax);
   for(const k in sv)h.cache(k,sv[k]);
+  /* ensaios: resultados, observações, evidências e fotos de evidência em colunas novas no fim da tabela, só quando há conteúdo */
+  const XW={};let EV=null;
+  {const tx=(a,f)=>{const E=ensL(a).filter(e=>String(e[f]||'').trim()),multi=ensL(a).filter(e=>e.nome).length>1;return E.map(e=>(multi&&e.nome?e.nome+': ':'')+String(e[f]).trim()).join('\n')};
+   const F=[['info','Informações do ensaio (resultados)'],['obs','Observações do ensaio'],['evid','Evidências (laudo / referência)']].filter(([f])=>A.some(a=>ensL(a).some(e=>String(e[f]||'').trim()))),
+     temF=A.some(a=>ensL(a).some(e=>e.fotos.length)),nc=F.length+(temF?1:0);
+   if(nc){const last=Math.max(...Object.values(K).map(colN)),Lc=colL(last),hr=C.first-1,gr=C.first-2,cs=[...Array(nc)].map((_,q)=>colL(last+1+q)),ce=cs[nc-1],
+       rowsEl=new Map(tg(doc,'row').map(x=>[+x.getAttribute('r'),x])),src=ref=>{const e=rowsEl.get(rc(ref)[1]);return e&&tg(e,'c').find(c=>c.getAttribute('r')===ref)||null};
+     for(const r of [1,...[...rowsEl.keys()].filter(r=>r>=gr)]){const sc=src(Lc+r),v=sc&&sc.getAttribute('s');if(!v)continue;for(const c of cs)h.getCell(c+r).setAttribute('s',v);
+       const e=rowsEl.get(r),sp=e&&e.getAttribute('spans');if(sp){const [x,y]=sp.split(':');if(+y<last+nc)e.setAttribute('spans',x+':'+(last+nc))}}
+     h.put(cs[0]+gr,'RESULTADOS DOS ENSAIOS');F.forEach(([f,l],q)=>h.put(cs[q]+hr,l));if(temF)h.put(ce+hr,'Fotos de evidência');
+     A.forEach((a,k)=>{const r=C.first+k;F.forEach(([f],q)=>h.put(cs[q]+r,tx(a,f)))});
+     let cols=tg(doc,'cols')[0];if(!cols){cols=doc.createElementNS(NS,'cols');doc.documentElement.insertBefore(cols,tg(doc,'sheetData')[0])}
+     cs.forEach((c,q)=>{const n=last+1+q,w=temF&&q===nc-1?48:40,e=doc.createElementNS(NS,'col');e.setAttribute('min',n);e.setAttribute('max',n);e.setAttribute('width',w);e.setAttribute('customWidth','1');cols.appendChild(e);XW[n]=w});
+     if(temF)EV=last+nc;
+     const mcs=tg(doc,'mergeCells')[0];
+     if(mcs){for(const m of tg(mcs,'mergeCell')){const [x,y]=m.getAttribute('ref').split(':'),p=rc(x),q=rc(y||x);if(p&&q&&q[0]===last&&(p[1]===1||p[1]>C.last))m.setAttribute('ref',x+':'+ce+q[1])}
+       if(nc>1){const nm=doc.createElementNS(NS,'mergeCell');nm.setAttribute('ref',cs[0]+gr+':'+ce+gr);mcs.appendChild(nm)}mcs.setAttribute('count',tg(mcs,'mergeCell').length)}
+     const af=tg(doc,'autoFilter')[0];if(af){const [x,y]=af.getAttribute('ref').split(':'),q=rc(y||x);if(q&&q[0]===last)af.setAttribute('ref',x+':'+ce+q[1])}
+     const dm=tg(doc,'dimension')[0];if(dm){const [x,y]=dm.getAttribute('ref').split(':'),q=rc(y||x);if(q&&q[0]<last+nc)dm.setAttribute('ref',x+':'+ce+q[1])}
+     P['xl/workbook.xml']=P['xl/workbook.xml'].replace(/<definedName name="_xlnm\.Print_Area"[^>]*>[^<]*<\/definedName>/g,m=>m.includes(C.main)?m.replace(new RegExp('\\$'+Lc+'\\$(\\d+)'),(x,n)=>'$'+ce+'$'+n):m)}}
   /* fotos */
-  const colPx=c=>Math.floor((256*(C.W[c]??C.dw)+18)/256*7),rowPx=r=>Math.round((C.H[r]??C.dh)/0.75);
+  const colPx=c=>Math.floor((256*(XW[c]??C.W[c]??C.dw)+18)/256*7),rowPx=r=>Math.round((C.H[r]??C.dh)/0.75);
   const at=(x,a,b,px)=>{let k=a;while(k<b&&x>=px(k)){x-=px(k);k++}return[k,Math.round(x*9525)]};
   const anchors=[];let mi=1;const media=f=>{while(P[`xl/media/image${mi}.jpeg`]||B[`xl/media/image${mi}.jpeg`])mi++;const n=`xl/media/image${mi}.jpeg`;B[n]=b64u8(f.data);return n};
   const place=(rect,bx,by,bw,bh,p,name,descr)=>{const s=Math.min(bw/(p.w||4),bh/(p.h||3)),w=Math.max(1,Math.round((p.w||4)*s)),hh=Math.max(1,Math.round((p.h||3)*s)),x=bx+(bw-w)/2,y=by+(bh-hh)/2;
@@ -848,6 +890,9 @@ async function buildXlsx(i){
   for(let k=0;k<A.length;k++){const a=A[k],r=C.first+k,ps=[];for(const f of a.fotos.slice(0,MAXF)){const p=await dims(f);if(p)ps.push([p,f]);else miss++}if(!ps.length)continue;
     const R=[C.photo[0],r,C.photo[1],r];let W=0;for(let c=R[0];c<=R[2];c++)W+=colPx(c);const H=rowPx(r),n=ps.length,cols=n===1?1:2,rws=n<=2?1:2,bw=(W-(cols+1)*pad)/cols,bh=(H-(rws+1)*pad)/rws;
     ps.forEach(([p,f],j)=>place(R,pad+(j%cols)*(bw+pad),pad+Math.floor(j/cols)*(bh+pad),bw,bh,p,`Item ${k+1} - foto ${j+1}`,f.leg||a.manif||''))}
+  if(EV)for(let k=0;k<A.length;k++){const a=A[k],r=C.first+k,ps=[];for(const [j,e] of ensL(a).entries())for(const [m,f] of e.fotos.entries()){const p=await dims(f);if(p)ps.push([p,j,m,e]);else miss++}if(!ps.length)continue;
+    const W=colPx(EV),H=rowPx(r),n=ps.length;let b=null;for(let cc=1;cc<=n;cc++){const rr=Math.ceil(n/cc),bw=(W-(cc+1)*pad)/cc,bh=(H-(rr+1)*pad)/rr,sz=Math.min(bw/4,bh/3);if(!b||sz>b.sz)b={cc,bw,bh,sz}}
+    ps.forEach(([p,j,m,e],q)=>place([EV,r,EV,r],pad+(q%b.cc)*(b.bw+pad),pad+Math.floor(q/b.cc)*(b.bh+pad),b.bw,b.bh,p,`Item ${k+1} - ensaio ${j+1} - evidência ${m+1}`,[e.nome,e.evid].filter(Boolean).join(' – ')||'Evidência do ensaio'))}
   if(anchors.length){let dn=1;while(P[`xl/drawings/drawing${dn}.xml`])dn++;
     const rels=anchors.map((a,k)=>`<Relationship Id="rId${k+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${a.m.split('/').pop()}"/>`).join('');
     const body=anchors.map((a,k)=>`<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${a.f[0]-1}</xdr:col><xdr:colOff>${a.f[1]}</xdr:colOff><xdr:row>${a.fr[0]-1}</xdr:row><xdr:rowOff>${a.fr[1]}</xdr:rowOff></xdr:from><xdr:to><xdr:col>${a.t[0]-1}</xdr:col><xdr:colOff>${a.t[1]}</xdr:colOff><xdr:row>${a.tr[0]-1}</xdr:row><xdr:rowOff>${a.tr[1]}</xdr:rowOff></xdr:to><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${k+2}" name="${xa(a.name)}" descr="${xa(a.descr)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${k+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${a.w*9525}" cy="${a.h*9525}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>`).join('');
@@ -895,8 +940,9 @@ async function exportXlsx(i,btn){if(!CFG)return;
     try{await dl.save({filename:fname(i),data:r.blob});st(r.cut?`Planilha salva — ${r.cut} itens não couberam no modelo`:r.miss?`Planilha salva — ${r.miss} foto(s) não carregaram`:'Planilha salva')}catch(e){st(dlErr(e))}})}
 
 /* ---------- câmera do próprio app: a página não sai da tela, então não recarrega ---------- */
-const camLeft=()=>CAM.t==='capa'?MAXG-((docs.get(S.cur)||{gerais:[]}).gerais.length):(S.ed?MAXF-S.ed.fotos.length:0);
-function camInfo(){const n=(CAM.t==='capa'?MAXG:MAXF)-camLeft()+CAM.q;$('#camn').textContent=CAM.t==='capa'?`Fotos gerais: ${n} de ${MAXG}`:`Fotos do item: ${n} de ${MAXF}`}
+const camEns=()=>/^ens:\d+$/.test(CAM.t)&&S.ed?ensL(S.ed)[+CAM.t.slice(4)]||null:null;
+const camLeft=()=>CAM.t==='capa'?MAXG-((docs.get(S.cur)||{gerais:[]}).gerais.length):camEns()?MAXE-camEns().fotos.length:(S.ed?MAXF-S.ed.fotos.length:0);
+function camInfo(){const e=camEns(),n=(CAM.t==='capa'?MAXG:e?MAXE:MAXF)-camLeft()+CAM.q;$('#camn').textContent=CAM.t==='capa'?`Fotos gerais: ${n} de ${MAXG}`:e?`Evidências do ensaio ${+CAM.t.slice(4)+1}: ${n} de ${MAXE}`:`Fotos do item: ${n} de ${MAXF}`}
 /* zoom: the phone's own camera zoom when the browser offers it (Chrome on Android); otherwise a crop of the middle of the frame, up to 3x.
    CAM.z is the zoom factor shown to the user (1 = no zoom); for the phone's zoom it maps to the track's own units through CAM.zk */
 const fmtZ=z=>(Math.round(z*10)/10).toLocaleString('pt-BR');
@@ -926,7 +972,7 @@ function camShot(){const v=$('#camv');if(!CAM.s||!v.videoWidth||camLeft()-CAM.q<
   const W=v.videoWidth,H=v.videoHeight,dz=CAM.zh?1:Math.max(1,CAM.z),sw=W/dz,sh=H/dz,k=Math.min(1,1280/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(v,(W-sw)/2,(H-sh)/2,sw,sh,0,0,c.width,c.height);
   CAM.q++;const t=CAM.t,ed=S.ed,cur=S.cur;camInfo();const fl=$('#camf');fl.style.opacity='.85';setTimeout(()=>fl.style.opacity='0',90);try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}
   requestAnimationFrame(()=>setTimeout(()=>{let f=null;try{const r=fit(c),id=nid();putPhoto(id,{data:r.data,w:r.w,h:r.h});f={id,w:r.w,h:r.h,t:r.t,leg:'',ts:Date.now()};
-      if(t==='capa'){const i=docs.get(cur);if(i){i.gerais.push(f);persist(i)}}else if(ed){ed.fotos.push(f);if(S.ed===ed){S.newF.push(id);saveDraft(true)}}}
+      if(t==='capa'){const i=docs.get(cur);if(i){i.gerais.push(f);persist(i)}}else if(ed){const e=/^ens:\d+$/.test(t)?ensL(ed)[+t.slice(4)]:null;(e?e.fotos:ed.fotos).push(f);if(S.ed===ed){S.newF.push(id);saveDraft(true)}}}
     catch(e){st('Não foi possível guardar a foto')}
     c.width=c.height=0;CAM.q--;
     if(CAM.on&&CAM.t===t){if(f)$('#camth').style.backgroundImage=`url('${f.t}')`;camInfo();if(camLeft()-CAM.q<=0&&!CAM.q)setTimeout(camClose,350)}
@@ -975,16 +1021,19 @@ document.addEventListener('click',async e=>{
   else if(t.dataset.ea){const x=docs.get(t.dataset.ea);if(x)openA(x)}
   else if(t.dataset.setcd!==undefined&&S.ed){S.ed.cd=+t.dataset.setcd;saveDraft();drawSheet()}
   else if(t.dataset.setaf!==undefined&&S.ed){S.ed.af=t.dataset.setaf;saveDraft();drawSheet()}
-  else if(t.dataset.ens!==undefined&&S.ed){S.ed.ensaio=S.ed.ensaio===t.dataset.ens?'':t.dataset.ens;saveDraft();drawSheet()}
+  else if(t.dataset.ens!==undefined&&S.ed){const n=t.dataset.ens,E=ensL(S.ed),j=E.findIndex(x=>x.nome===n);if(j<0){const v=E.find(ensVazio);if(v)v.nome=n;else E.push({nome:n,info:'',obs:'',evid:'',fotos:[]})}else if(!ensTem(E[j]))E.splice(j,1);saveDraft();drawSheet()}
   else if(t.dataset.rmf!==undefined&&S.ed){const [f]=S.ed.fotos.splice(+t.dataset.rmf,1);if(f){if(S.newF.includes(f.id)){S.newF=S.newF.filter(x=>x!==f.id);dropPhoto(f.id)}else S.rmF.push(f.id)}saveDraft(true);drawSheet()}
   else if(a==='nova'&&CFG){const n=newInsp();S.cur=n.id;S.view='edit';S.tab='dados';render();scrollTo(0,0)}
   else if(a==='ex'&&CFG){const n=exemplo();S.cur=n.id;S.view='edit';S.tab='itens';render();scrollTo(0,0)}
   else if(a==='novaA'&&i)openA(newAnom(i.id));
   else if(a==='fechar')closeA(false);
-  else if(a==='salvarA'&&S.ed){S.rmF.forEach(dropPhoto);S.last={elem:S.ed.elem,mat:S.ed.mat,resp:S.ed.resp,loc:S.ed.loc};persist(S.ed);closeA(true)}
-  else if(a==='dupA'&&S.ed){S.rmF.forEach(dropPhoto);persist(S.ed);const c=clone(S.ed);c.id=nid();c.created=Date.now();c.fotos=[];closeA(true);openA(c)}
-  else if(a==='delA'&&S.ed){if(!S.delArm){S.delArm=true;drawSheet()}else{const o=docs.get(S.ed.id);new Set([...(o?o.fotos.map(f=>f.id):[]),...S.ed.fotos.map(f=>f.id),...S.rmF]).forEach(dropPhoto);S.newF=[];rmDoc(S.ed.id);closeA(true)}}
-  else if(a==='delI'&&i&&canDelI(i)){if(!S.delArm){S.delArm=true;tDados(i)}else{anoms(i.id).forEach(x=>{x.fotos.forEach(f=>dropPhoto(f.id));rmDoc(x.id)});i.gerais.forEach(f=>dropPhoto(f.id));rmDoc(i.id);S.delArm=false;S.view='list';render()}}
+  else if(a==='salvarA'&&S.ed){ensNorm(S.ed);S.rmF.forEach(dropPhoto);S.last={elem:S.ed.elem,mat:S.ed.mat,resp:S.ed.resp,loc:S.ed.loc};persist(S.ed);closeA(true)}
+  else if(a==='addEns'&&S.ed){ensL(S.ed).push({nome:'',info:'',obs:'',evid:'',fotos:[]});S.ensArm=null;saveDraft(true);drawSheet()}
+  else if(a==='rmEns'&&S.ed){const j=+t.dataset.ej,E=ensL(S.ed),e=E[j];if(!e)return;if(ensTem(e)&&S.ensArm!==j){S.ensArm=j;drawSheet();return}S.ensArm=null;e.fotos.forEach(f=>{if(S.newF.includes(f.id)){S.newF=S.newF.filter(x=>x!==f.id);dropPhoto(f.id)}else S.rmF.push(f.id)});E.splice(j,1);saveDraft(true);drawSheet()}
+  else if(a==='rmEf'&&S.ed){const e=ensL(S.ed)[+t.dataset.ej],[f]=e?e.fotos.splice(+t.dataset.k,1):[];if(f){if(S.newF.includes(f.id)){S.newF=S.newF.filter(x=>x!==f.id);dropPhoto(f.id)}else S.rmF.push(f.id)}saveDraft(true);drawSheet()}
+  else if(a==='dupA'&&S.ed){ensNorm(S.ed);S.rmF.forEach(dropPhoto);persist(S.ed);const c=clone(S.ed);c.id=nid();c.created=Date.now();c.fotos=[];c.ensaios=ensL(c).map(e=>({nome:e.nome,info:'',obs:'',evid:'',fotos:[]}));closeA(true);openA(c)}
+  else if(a==='delA'&&S.ed){if(!S.delArm){S.delArm=true;drawSheet()}else{const o=docs.get(S.ed.id);new Set([...(o?fotosAll(o).map(f=>f.id):[]),...fotosAll(S.ed).map(f=>f.id),...S.rmF]).forEach(dropPhoto);S.newF=[];rmDoc(S.ed.id);closeA(true)}}
+  else if(a==='delI'&&i&&canDelI(i)){if(!S.delArm){S.delArm=true;tDados(i)}else{anoms(i.id).forEach(x=>{fotosAll(x).forEach(f=>dropPhoto(f.id));rmDoc(x.id)});i.gerais.forEach(f=>dropPhoto(f.id));rmDoc(i.id);S.delArm=false;S.view='list';render()}}
   else if(t.dataset.rmg!==undefined&&i){const [f]=i.gerais.splice(+t.dataset.rmg,1);if(f)dropPhoto(f.id);persist(i);tDados(i)}
   else if(a==='xlsx'&&i)exportXlsx(i,t);
   else if(a==='users'&&isAdm()){S.view='users';S.uArm='';S.pwFor='';render();scrollTo(0,0);loadUsers()}
@@ -995,7 +1044,7 @@ document.addEventListener('click',async e=>{
   else if(a==='fotos'&&i)baixarFotos(i,t);
   else if(a==='fshare'&&FZ){try{await navigator.share({files:FZ.files})}catch(err){if(err&&err.name!=='AbortError')st('Não foi possível compartilhar — use “Baixar .zip”')}}
   else if(a==='fzip'&&FZ)zipFotos();
-  else if(a==='exp'&&dl)busy(t,'Preparando backup…',async()=>{const ids=new Set();for(const o of docs.values()){if(o.kind==='insp')o.gerais.forEach(f=>ids.add(f.id));if(o.kind==='anom')o.fotos.forEach(f=>ids.add(f.id))}
+  else if(a==='exp'&&dl)busy(t,'Preparando backup…',async()=>{const ids=new Set();for(const o of docs.values()){if(o.kind==='insp')o.gerais.forEach(f=>ids.add(f.id));if(o.kind==='anom')fotosAll(o).forEach(f=>ids.add(f.id))}
     const fotos={};let miss=0;for(const id of ids){const p=await getPhoto(id);if(p)fotos[id]={data:p.data,w:p.w||0,h:p.h||0};else miss++}
     try{await dl.save({filename:`backup-inspecoes-${today()}.json`,data:JSON.stringify({app:'inspecao-estrutural',v:3,docs:[...docs.values()],fotos})});st(miss?`Backup salvo — ${miss} foto(s) indisponível(is)`:'Backup completo salvo')}catch(err){st(dlErr(err))}});
   else if(a==='imp')$('#imp').click();
@@ -1020,10 +1069,12 @@ $('#main').addEventListener('input',e=>{const el=e.target,i=docs.get(S.cur);if(!
   else if(el.dataset.legg!==undefined){const f=i.gerais[+el.dataset.legg];if(f){f.leg=el.value;persist(i)}}});
 $('#sheet').addEventListener('input',e=>{const el=e.target,a=S.ed;if(!a)return;saveDraft();
   if(el.dataset.ak&&el.tagName!=='SELECT'){a[el.dataset.ak]=el.dataset.ak==='qtd'?(el.value===''?'':+el.value):el.value}
-  else if(el.dataset.leg!==undefined){const f=a.fotos[+el.dataset.leg];if(f)f.leg=el.value}});
+  else if(el.dataset.leg!==undefined){const f=a.fotos[+el.dataset.leg];if(f)f.leg=el.value}
+  else if(el.dataset.ek&&el.tagName!=='SELECT'){const e=ensL(a)[+el.dataset.ej];if(e)e[el.dataset.ek]=el.value}});
 document.addEventListener('change',async e=>{const el=e.target;
   if(el.tagName==='SELECT'&&el.dataset.k){const i=docs.get(S.cur);if(i){i.d[el.dataset.k]=el.value;persist(i)}return}
   if(S.ed&&el.closest('#sheet')){const a=S.ed;saveDraft();
+    if(el.tagName==='SELECT'&&el.dataset.ek){const e=ensL(a)[+el.dataset.ej];if(e)e[el.dataset.ek]=el.value;return}
     if(el.tagName==='SELECT'&&el.dataset.ak){a[el.dataset.ak]=el.value;if(['manif','vi'].includes(el.dataset.ak))drawSheet();else upd();return}
     if(el.type==='radio'){const k=el.name;if(k==='mat'){a.mat=el.value;const L=(CFG.dep&&(CFG.dep.map[a.mat]||CFG.dep.def))||[];if(a.manif&&!L.includes(a.manif))a.manif='';drawSheet();return}
       a[k]=['cd','g','u','t'].includes(k)?+el.value:el.value;if(['cd','af'].includes(k))drawSheet();else upd();return}}
@@ -1031,6 +1082,7 @@ document.addEventListener('change',async e=>{const el=e.target;
 async function addFiles(kind,files,again){const i=docs.get(S.cur);if(!i)return;st('Processando foto…');let fora=0;const foraT=(n,l)=>`${pl(n,'foto ficou','fotos ficaram')} de fora: o limite é de ${l}.`;
   if(!again&&idbOK)IDB.put('meta','pend',{kind,cur:S.cur,files,ts:Date.now()});
   if(kind==='capa'){fora=files.length-Math.max(0,MAXG-i.gerais.length);const got=await takePhotos(files,MAXG-i.gerais.length);if(fora>0)S.fora={k:'capa',t:foraT(fora,MAXG+' fotos gerais')};if(got.length){i.gerais.push(...got);persist(i);if(S.view==='edit'&&S.tab==='dados'&&S.cur===i.id&&!S.ed)tDados(i)}}
+  else if(/^ens:\d+$/.test(kind)){const j=+kind.slice(4),e=S.ed&&ensL(S.ed)[j];if(e){fora=files.length-Math.max(0,MAXE-e.fotos.length);const got=await takePhotos(files,MAXE-e.fotos.length);if(fora>0)S.fora={k:'ens:'+j,t:foraT(fora,MAXE+' fotos de evidência por ensaio')};e.fotos.push(...got);S.newF.push(...got.map(f=>f.id));saveDraft(true);drawSheet()}}
   else{if(kind==='nova'&&!S.ed)openA(newAnom(i.id));if(S.ed){fora=files.length-Math.max(0,MAXF-S.ed.fotos.length);const got=await takePhotos(files,MAXF-S.ed.fotos.length);if(fora>0)S.fora={k:'anom',t:foraT(fora,MAXF+' fotos por item')};S.ed.fotos.push(...got);S.newF.push(...got.map(f=>f.id));saveDraft(true);drawSheet()}}
   if(idbOK)IDB.del('meta','pend');updSt()}
 $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;

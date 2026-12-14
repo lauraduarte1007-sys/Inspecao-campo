@@ -35,6 +35,10 @@ Para usar um servidor da própria empresa no lugar do Firebase, veja a pasta [`s
 
 Cada inspeção leva até 4 fotos gerais do ativo, e cada item, até 2 fotos. Se forem escolhidas mais fotos na galeria, as que passam do limite ficam de fora, com um aviso na tela. Itens registrados antes desse limite, com mais de 2 fotos, continuam com todas as fotos no app, mas a planilha leva só as 2 primeiras; o item e a aba Relatório avisam.
 
+## Ensaios
+
+Cada item pode ter vários ensaios complementares (botão "+ Adicionar ensaio"). Em cada um: o ensaio, Informações do ensaio (resultados), Observações do ensaio, Evidência (nº do laudo, arquivo ou link) e até 2 fotos de evidência, pela câmera ou pela galeria. Na planilha, os ensaios saem na coluna do ensaio, um por linha; quando algum ensaio tem resultado, evidência ou foto, a tabela ganha colunas no fim, sob RESULTADOS DOS ENSAIOS (informações, observações, evidências e fotos de evidência). As fotos de evidência também vão para o backup completo e para o .zip de fotos. Ao duplicar um item, os ensaios vão sem resultados nem fotos.
+
 ## Atualizar o app
 
 O site é publicado a partir do branch **gh-pages** (o main guarda uma cópia). Os aparelhos baixam a nova versão sozinhos quando abrem o app com internet.
