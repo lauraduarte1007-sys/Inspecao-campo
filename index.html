@@ -157,7 +157,7 @@ const serial=s=>Math.round((Date.parse(s+'T00:00:00Z')-Date.UTC(1899,11,30))/864
 const nrm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const cl=v=>String(v??'').replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'');
 const pl=(n,s,p)=>`${n} ${n==1?s:p}`;
-const MAXF=4,MAXG=3,LSK='inspEstr.v1';
+const MAXF=2,MAXG=4,LSK='inspEstr.v1';
 const CAM={on:false,t:'',s:null,denied:false,torch:false,q:0,tc:false,z:1,zh:false,zc:null,zk:1,zmin:1,zmax:1,zst:.01,zp:[],zbusy:false};
 const canCam=()=>SA&&!CAM.denied&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&window.isSecureContext;
 const camBtn=(t,l,p)=>canCam()?`<button class="btn${p?' pri':''}" data-a="cam" data-t="${t}">${IC.cam} ${l}</button>`:`<label class="btn up${p?' pri':''}">${IC.cam} ${l}<input type="file" accept="image/*" capture="environment" data-up="${t}"></label>`;
@@ -554,13 +554,14 @@ function sumOf(i){const A=anoms(i.id),Sc=A.map(a=>score(a,i.d)),c=CFG.calc,pmax=
   return{A,Sc,pmax,gmax,nivel:pmax?lvl(c.risk,pmax):'',prio:gmax?lvl(c.gutp,gmax):'',byR:c.risk.map(r=>[r[1],Sc.filter(s=>s.nivel===r[1]).length]),byG:c.gutp.map(r=>[r[1],Sc.filter(s=>s.prio===r[1]).length]),venc:pz.filter(p=>p<td).length,next:pz.find(p=>p>=td)||''}}
 function pend(i){const d=i.d,A=anoms(i.id),p=[],H=CFG.hdrLab,Sc=A.map(a=>score(a,d));
   ['unid','rt','os','data','tipo','tag','crit'].forEach(k=>{if(!String(d[k]||'').trim())p.push(H[k])});
-  const ne=A.filter(a=>!a.elem).length,nm=A.filter(a=>!a.manif).length,pc=A.filter((a,k)=>a.manif&&!SPECIAL(a.manif)&&(Sc[k].pont===null||Sc[k].gut===null)).length,sf=A.filter(a=>!a.fotos.length&&!SPECIAL(a.manif)).length,cap=CFG.last-CFG.first+1;
+  const ne=A.filter(a=>!a.elem).length,nm=A.filter(a=>!a.manif).length,pc=A.filter((a,k)=>a.manif&&!SPECIAL(a.manif)&&(Sc[k].pont===null||Sc[k].gut===null)).length,sf=A.filter(a=>!a.fotos.length&&!SPECIAL(a.manif)).length,mf=A.filter(a=>a.fotos.length>MAXF).length,cap=CFG.last-CFG.first+1;
   if(!i.gerais.length)p.push('Sem foto geral do ativo');
   if(!A.length)p.push('Nenhum item registrado');
   if(ne)p.push(`${pl(ne,'item','itens')} sem elemento/sistema (fica${ne>1?'m':''} sem numeração na planilha)`);
   if(nm)p.push(`${pl(nm,'item','itens')} sem manifestação patológica`);
   if(pc)p.push(`${pl(pc,'item','itens')} com risco ou GUT pendente`);
   if(sf)p.push(`${pl(sf,'item','itens')} sem foto`);
+  if(mf)p.push(`${pl(mf,'item','itens')} com mais de ${MAXF} fotos: a planilha leva só as ${MAXF} primeiras de cada um`);
   if(A.length>cap)p.push(`O modelo comporta ${cap} itens; ${A.length-cap} ficarão de fora da planilha`);
   return p}
 
@@ -687,7 +688,7 @@ function tDados(i){const d=i.d,L=CFG.L,H=CFG.hdrLab;
   <fieldset><legend>Fotos gerais do ativo <span class="mut">${i.gerais.length} de ${MAXG}</span></legend><div id="capa">${capaHTML(i)}</div></fieldset>
   <h3>Excluir</h3>${canDelI(i)?`<button class="btn del sm" data-a="delI">${S.delArm?'Toque de novo para excluir a inspeção, os itens e as fotos':'Excluir inspeção'}</button>`:`<p class="note">Só quem criou a inspeção${i.cri?` (${esc(i.cri.nome)})`:''} ou um administrador pode excluí-la.</p>`}`;
   hydrate($('#tb'))}
-const capaHTML=i=>{const G=i.gerais;return `${G.length?`<div class="tiles">${G.map((f,j)=>`<div class="tile"><div class="im" ${bgFull(f)}><button data-rmg="${j}" aria-label="Remover foto geral ${j+1}">✕</button></div><input data-legg="${j}" value="${esc(f.leg)}" placeholder="Legenda" aria-label="Legenda da foto geral ${j+1}"></div>`).join('')}</div>`:'<p class="mut" style="margin-top:0">Vão para o quadro “Foto geral do ativo” da planilha, lado a lado.</p>'}
+const capaHTML=i=>{const G=i.gerais,fm=S.fora&&S.fora.k==='capa'?S.fora.t:'';if(fm)S.fora=null;return `${fm?`<p class="note" role="status">${esc(fm)}</p>`:''}${G.length?`<div class="tiles">${G.map((f,j)=>`<div class="tile"><div class="im" ${bgFull(f)}><button data-rmg="${j}" aria-label="Remover foto geral ${j+1}">✕</button></div><input data-legg="${j}" value="${esc(f.leg)}" placeholder="Legenda" aria-label="Legenda da foto geral ${j+1}"></div>`).join('')}</div>`:'<p class="mut" style="margin-top:0">Vão para o quadro “Foto geral do ativo” da planilha, lado a lado.</p>'}
   ${G.length<MAXG?`<div class="cap">${camBtn('capa','Câmera')}<label class="btn up">${IC.img} Galeria (várias)<input type="file" accept="image/*" multiple data-up="capa"></label></div>`:''}`};
 function tItens(i){
   const A=anoms(i.id),num=new Map(A.map((a,k)=>[a.id,k+1])),Sc=new Map(A.map(a=>[a.id,score(a,i.d)]));
@@ -737,6 +738,8 @@ function drawSheet(){
   const asc=v=>[...v].map(Number).sort((x,y)=>x-y);
   $('#sheet').innerHTML=`<header><button class="ib" data-a="fechar" aria-label="Fechar">✕</button><h1>${isNew?'Novo item':'Item '+(A.findIndex(x=>x.id===a.id)+1)}</h1></header><div class="wrap">
   <h3 style="margin-top:4px">Registro fotográfico <span class="mut">${a.fotos.length} de ${MAXF}</span></h3>
+  ${a.fotos.length>MAXF?`<p class="note">Este item tem ${a.fotos.length} fotos, de antes do limite de ${MAXF}. A planilha leva só as ${MAXF} primeiras: apague as que não devem ir.</p>`:''}
+  ${(()=>{const fm=S.fora&&S.fora.k==='anom'?S.fora.t:'';if(fm)S.fora=null;return fm?`<p class="note" role="status">${esc(fm)}</p>`:''})()}
   ${a.fotos.length?`<div class="tiles">${a.fotos.map((f,j)=>`<div class="tile"><div class="im" ${bgFull(f)}><button data-rmf="${j}" aria-label="Remover foto ${j+1}">✕</button></div><input data-leg="${j}" value="${esc(f.leg)}" placeholder="Legenda" aria-label="Legenda da foto ${j+1}"></div>`).join('')}</div>`:''}
   ${a.fotos.length<MAXF?`<div class="cap">${camBtn('anom','Câmera')}<label class="btn up">${IC.img} Galeria (várias)<input type="file" accept="image/*" multiple data-up="anom"></label></div><p class="note">${canCam()?'A câmera fica aberta: tire as fotos em sequência e toque em Concluir.':'Toque em Câmera de novo para cada foto, ou escolha várias de uma vez na Galeria.'}</p>`:''}
   <section class="sec"><h3>Identificação e diagnóstico patológico</h3><div class="grid">
@@ -1025,10 +1028,10 @@ document.addEventListener('change',async e=>{const el=e.target;
     if(el.type==='radio'){const k=el.name;if(k==='mat'){a.mat=el.value;const L=(CFG.dep&&(CFG.dep.map[a.mat]||CFG.dep.def))||[];if(a.manif&&!L.includes(a.manif))a.manif='';drawSheet();return}
       a[k]=['cd','g','u','t'].includes(k)?+el.value:el.value;if(['cd','af'].includes(k))drawSheet();else upd();return}}
   if(el.type==='file'&&el.dataset.up){const files=[...el.files],kind=el.dataset.up;el.value='';if(!files.length)return;if(kind==='tpl'){loadTplFile(files[0]);return}addFiles(kind,files)}});
-async function addFiles(kind,files,again){const i=docs.get(S.cur);if(!i)return;st('Processando foto…');
+async function addFiles(kind,files,again){const i=docs.get(S.cur);if(!i)return;st('Processando foto…');let fora=0;const foraT=(n,l)=>`${pl(n,'foto ficou','fotos ficaram')} de fora: o limite é de ${l}.`;
   if(!again&&idbOK)IDB.put('meta','pend',{kind,cur:S.cur,files,ts:Date.now()});
-  if(kind==='capa'){const got=await takePhotos(files,MAXG-i.gerais.length);if(got.length){i.gerais.push(...got);persist(i);if(S.view==='edit'&&S.tab==='dados'&&S.cur===i.id&&!S.ed)tDados(i)}}
-  else{if(kind==='nova'&&!S.ed)openA(newAnom(i.id));if(S.ed){const got=await takePhotos(files,MAXF-S.ed.fotos.length);S.ed.fotos.push(...got);S.newF.push(...got.map(f=>f.id));saveDraft(true);drawSheet()}}
+  if(kind==='capa'){fora=files.length-Math.max(0,MAXG-i.gerais.length);const got=await takePhotos(files,MAXG-i.gerais.length);if(fora>0)S.fora={k:'capa',t:foraT(fora,MAXG+' fotos gerais')};if(got.length){i.gerais.push(...got);persist(i);if(S.view==='edit'&&S.tab==='dados'&&S.cur===i.id&&!S.ed)tDados(i)}}
+  else{if(kind==='nova'&&!S.ed)openA(newAnom(i.id));if(S.ed){fora=files.length-Math.max(0,MAXF-S.ed.fotos.length);const got=await takePhotos(files,MAXF-S.ed.fotos.length);if(fora>0)S.fora={k:'anom',t:foraT(fora,MAXF+' fotos por item')};S.ed.fotos.push(...got);S.newF.push(...got.map(f=>f.id));saveDraft(true);drawSheet()}}
   if(idbOK)IDB.del('meta','pend');updSt()}
 $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text()),a=Array.isArray(j)?j:j&&Array.isArray(j.docs)?j.docs:null;if(!a)throw 0;let n=0,nf=0;

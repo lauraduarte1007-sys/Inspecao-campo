@@ -31,6 +31,10 @@ No projeto Firebase `inspecao-campo` (Authentication + Firestore). As regras de 
 
 Para usar um servidor da própria empresa no lugar do Firebase, veja a pasta [`servidor-ti`](servidor-ti/LEIA-ME.md): ela traz um servidor de referência e a especificação da API. A troca é feita só no `config.js`.
 
+## Limite de fotos
+
+Cada inspeção leva até 4 fotos gerais do ativo, e cada item, até 2 fotos. Se forem escolhidas mais fotos na galeria, as que passam do limite ficam de fora, com um aviso na tela. Itens registrados antes desse limite, com mais de 2 fotos, continuam com todas as fotos no app, mas a planilha leva só as 2 primeiras; o item e a aba Relatório avisam.
+
 ## Atualizar o app
 
 O site é publicado a partir do branch **gh-pages** (o main guarda uma cópia). Os aparelhos baixam a nova versão sozinhos quando abrem o app com internet.
