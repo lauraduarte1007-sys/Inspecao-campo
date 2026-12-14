@@ -116,8 +116,11 @@ details.help summary{cursor:pointer;font-weight:700;min-height:32px;display:flex
 .bars{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
 .bar{display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:8px;align-items:center;font-size:14px}
 .bar i{display:block;height:12px;border-radius:6px;min-width:2px}.bar span:last-child{text-align:right;font-weight:700}
-.cam{position:fixed;inset:0;background:#000;z-index:40;display:flex}.cam[hidden]{display:none}
-.cam video{width:100%;height:100%;object-fit:contain;background:#000}
+.cam{position:fixed;inset:0;background:#000;z-index:40;display:flex;overflow:hidden;touch-action:none}.cam[hidden]{display:none}
+.camw{position:absolute;inset:0;margin:auto;width:100%;height:100%;overflow:hidden}
+.camw video{display:block;width:100%;height:100%;object-fit:contain;background:#000;transform-origin:50% 50%}
+.camz{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:-6px;display:flex;gap:4px;padding:4px;border-radius:999px;background:#0000008c}.camz[hidden]{display:none}
+.camz button{min-width:46px;height:40px;padding:0 10px;border:0;border-radius:999px;background:none;color:#fff;font:inherit;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}.camz button[aria-pressed=true]{background:#ffffff26;color:#ffd54a}.tor[hidden]{display:none}
 .camf{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s}
 .camtop{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:12px max(4vw,14px);background:linear-gradient(#000b,#0000);color:#fff}
 .camn{flex:1;font-weight:700;font-size:15px}.camtop .btn{background:#fff;color:#111;border-color:#fff}
@@ -133,9 +136,9 @@ details.help summary{cursor:pointer;font-weight:700;min-height:32px;display:flex
 <header><button class="ib" id="back" aria-label="Voltar" hidden>←</button><h1 id="ttl">Inspeção Estrutural</h1><span class="st" id="st" role="status">Carregando…</span></header>
 <main class="wrap" id="main"></main>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Item da inspeção"></div>
-<div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="Câmera"><video id="camv" playsinline muted autoplay></video><div class="camf" id="camf"></div>
+<div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="Câmera"><div class="camw" id="camw"><video id="camv" playsinline muted autoplay></video></div><div class="camf" id="camf"></div>
  <div class="camtop"><button class="ib" data-a="camx" aria-label="Fechar câmera">✕</button><span class="camn" id="camn"></span><button class="btn sm" data-a="camx">Concluir</button></div>
- <div class="cambot"><button class="tor" data-a="camtorch" hidden aria-label="Lanterna"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button><button class="shut" data-a="camshot" aria-label="Tirar foto"></button><span class="camth" id="camth"></span></div></div>
+ <div class="cambot"><div class="camz" id="camz" role="group" aria-label="Zoom" hidden></div><button class="tor" data-a="camtorch" hidden aria-label="Lanterna"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button><button class="shut" data-a="camshot" aria-label="Tirar foto"></button><span class="camth" id="camth"></span></div></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
 <script src="config.js"></script>
 <script>
@@ -155,7 +158,7 @@ const nrm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()
 const cl=v=>String(v??'').replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'');
 const pl=(n,s,p)=>`${n} ${n==1?s:p}`;
 const MAXF=4,MAXG=3,LSK='inspEstr.v1';
-const CAM={on:false,t:'',s:null,denied:false,torch:false,q:0};
+const CAM={on:false,t:'',s:null,denied:false,torch:false,q:0,tc:false,z:1,zh:false,zc:null,zk:1,zmin:1,zmax:1,zst:.01,zp:[],zbusy:false};
 const canCam=()=>SA&&!CAM.denied&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&window.isSecureContext;
 const camBtn=(t,l,p)=>canCam()?`<button class="btn${p?' pri':''}" data-a="cam" data-t="${t}">${IC.cam} ${l}</button>`:`<label class="btn up${p?' pri':''}">${IC.cam} ${l}<input type="file" accept="image/*" capture="environment" data-up="${t}"></label>`;
 const cut=(t,n)=>t.length>n?t.slice(0,n-1).trimEnd()+'…':t;
@@ -891,17 +894,33 @@ async function exportXlsx(i,btn){if(!CFG)return;
 /* ---------- câmera do próprio app: a página não sai da tela, então não recarrega ---------- */
 const camLeft=()=>CAM.t==='capa'?MAXG-((docs.get(S.cur)||{gerais:[]}).gerais.length):(S.ed?MAXF-S.ed.fotos.length:0);
 function camInfo(){const n=(CAM.t==='capa'?MAXG:MAXF)-camLeft()+CAM.q;$('#camn').textContent=CAM.t==='capa'?`Fotos gerais: ${n} de ${MAXG}`:`Fotos do item: ${n} de ${MAXF}`}
+/* zoom: the phone's own camera zoom when the browser offers it (Chrome on Android); otherwise a crop of the middle of the frame, up to 3x.
+   CAM.z is the zoom factor shown to the user (1 = no zoom); for the phone's zoom it maps to the track's own units through CAM.zk */
+const fmtZ=z=>(Math.round(z*10)/10).toLocaleString('pt-BR');
+function camAdv(){const o={};if(CAM.tc)o.torch=CAM.torch;if(CAM.zh){const c=CAM.zc,v=CAM.z*CAM.zk;o.zoom=Math.min(c.max,Math.max(c.min,c.step>0?Math.round(v/c.step)*c.step:v))}return{advanced:[o]}}
+function camBox(){const v=$('#camv'),w=$('#camw'),b=$('#cam');if(!v.videoWidth||!v.videoHeight||!b.clientWidth)return;const r=v.videoWidth/v.videoHeight,W=b.clientWidth,H=b.clientHeight;let ww=W,hh=W/r;if(hh>H){hh=H;ww=H*r}w.style.width=Math.round(ww)+'px';w.style.height=Math.round(hh)+'px'}
+function camZoomSet(tr,cp){const c=cp&&cp.zoom,hw=!!(c&&c.min>0&&c.max>c.min);let z=1;CAM.zh=hw;CAM.zc=hw?c:null;
+  if(hw){const k=CAM.zk=c.min>=1?c.min:1;CAM.zmin=c.min/k;CAM.zmax=Math.min(c.max/k,10);CAM.zst=c.step>0?c.step/k:.1;const s=tr&&tr.getSettings?tr.getSettings():{};if(s.zoom>0)z=s.zoom/k}
+  else{CAM.zk=1;CAM.zmin=1;CAM.zmax=3;CAM.zst=.01}
+  CAM.z=Math.min(CAM.zmax,Math.max(CAM.zmin,z));
+  const p=[1,2,5,10].filter(v=>v>=CAM.zmin-1e-6&&v<=CAM.zmax+1e-6);if(CAM.zmin<.95)p.unshift(Math.ceil(CAM.zmin*10)/10);if(!p.length)p.push(CAM.zmin);const l=Math.floor(CAM.zmax*10)/10;if(l>=p[p.length-1]*1.25)p.push(l);CAM.zp=p;
+  const b=$('#camz');b.innerHTML=p.map(v=>`<button type="button" data-a="camz" data-z="${v}"></button>`).join('');b.hidden=p.length<2;$('#camv').style.transform='';camZoomUI()}
+function camZoomUI(){const p=CAM.zp;let a=0;p.forEach((v,i)=>{if(CAM.z>=v-.005)a=i});$('#camz').querySelectorAll('button').forEach((x,i)=>{const s=fmtZ(i===a?CAM.z:p[i]);x.textContent=s+'×';x.setAttribute('aria-label','Zoom '+s+' vezes');x.setAttribute('aria-pressed',String(i===a))})}
+function camZoom(z){if(!CAM.s||!(z>0))return;z=Math.min(CAM.zmax,Math.max(CAM.zmin,Math.round(z/CAM.zst)*CAM.zst));if(Math.abs(z-CAM.z)<1e-4)return;CAM.z=z;camZoomUI();if(CAM.zh)camZoomHW();else $('#camv').style.transform=z>1.001?`scale(${z.toFixed(3)})`:''}
+function camZoomHW(){const tr=CAM.s&&CAM.s.getVideoTracks()[0];if(CAM.zbusy||!tr)return;const z=CAM.z;CAM.zbusy=true;tr.applyConstraints(camAdv()).catch(()=>{}).then(()=>{CAM.zbusy=false;if(CAM.s&&CAM.zh&&Math.abs(CAM.z-z)>1e-4)camZoomHW()})}
+function camCaps(tr){const cp=tr&&tr.getCapabilities?tr.getCapabilities():{},tb=$('[data-a=camtorch]');CAM.tc=!!cp.torch;tb.hidden=!cp.torch;tb.setAttribute('aria-pressed',String(CAM.torch));camZoomSet(tr,cp)}
 async function camOpen(t){if(CAM.on)return;CAM.t=t;if(camLeft()<=0){st('Limite de fotos atingido');return}CAM.on=true;if(SA){try{history.pushState({cam:1},'')}catch(e){}}$('#camth').style.backgroundImage='';$('#cam').hidden=false;document.body.style.overflow='hidden';camInfo();$('[data-a=camshot]').focus({preventScroll:true});
-  try{CAM.s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}}});
+  try{CAM.s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440},zoom:true}});
     if(!CAM.on){CAM.s.getTracks().forEach(x=>x.stop());CAM.s=null;return}
     const v=$('#camv');v.srcObject=CAM.s;await v.play().catch(()=>{});
-    const tr=CAM.s.getVideoTracks()[0],cp=tr&&tr.getCapabilities?tr.getCapabilities():{};CAM.torch=false;const tb=$('[data-a=camtorch]');tb.hidden=!cp.torch;tb.setAttribute('aria-pressed','false')}
+    const tr=CAM.s.getVideoTracks()[0];CAM.torch=false;camCaps(tr);camBox();
+    setTimeout(()=>{if(CAM.on&&CAM.s&&CAM.s.getVideoTracks()[0]===tr&&(!CAM.tc||!CAM.zh)&&Math.abs(CAM.z-1)<.01)camCaps(tr)},900)}
   catch(e){CAM.denied=true;camClose();st('Câmera do app não liberada — usando a câmera do celular')}}
-function camClose(pop){const was=CAM.on;CAM.on=false;if(was&&SA&&!pop&&history.state&&history.state.cam){try{history.back()}catch(e){}}if(CAM.s){CAM.s.getTracks().forEach(x=>x.stop());CAM.s=null}$('#camv').srcObject=null;$('#cam').hidden=true;if(!S.ed)document.body.style.overflow='';
+function camClose(pop){const was=CAM.on;CAM.on=false;if(was&&SA&&!pop&&history.state&&history.state.cam){try{history.back()}catch(e){}}if(CAM.s){CAM.s.getTracks().forEach(x=>x.stop());CAM.s=null}CAM.z=1;CAM.zh=false;CAM.zbusy=false;$('#camv').style.transform='';$('#camz').hidden=true;$('#camv').srcObject=null;$('#cam').hidden=true;if(!S.ed)document.body.style.overflow='';
   if(!was)return;const i=docs.get(S.cur);if(CAM.t==='capa'){if(i&&S.view==='edit'&&S.tab==='dados'&&!S.ed)tDados(i)}else if(S.ed)drawSheet()}
 function camShot(){const v=$('#camv');if(!CAM.s||!v.videoWidth||camLeft()-CAM.q<=0)return;
   /* the frame is grabbed at the tap; the flash shows at once and the JPEG is made right after it, so the shutter never feels stuck */
-  const W=v.videoWidth,H=v.videoHeight,k=Math.min(1,1280/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const W=v.videoWidth,H=v.videoHeight,dz=CAM.zh?1:Math.max(1,CAM.z),sw=W/dz,sh=H/dz,k=Math.min(1,1280/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);c.getContext('2d').drawImage(v,(W-sw)/2,(H-sh)/2,sw,sh,0,0,c.width,c.height);
   CAM.q++;const t=CAM.t,ed=S.ed,cur=S.cur;camInfo();const fl=$('#camf');fl.style.opacity='.85';setTimeout(()=>fl.style.opacity='0',90);try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}
   requestAnimationFrame(()=>setTimeout(()=>{let f=null;try{const r=fit(c),id=nid();putPhoto(id,{data:r.data,w:r.w,h:r.h});f={id,w:r.w,h:r.h,t:r.t,leg:'',ts:Date.now()};
       if(t==='capa'){const i=docs.get(cur);if(i){i.gerais.push(f);persist(i)}}else if(ed){ed.fotos.push(f);if(S.ed===ed){S.newF.push(id);saveDraft(true)}}}
@@ -911,6 +930,12 @@ function camShot(){const v=$('#camv');if(!CAM.s||!v.videoWidth||camLeft()-CAM.q<
     else if(!CAM.on){if(t==='capa'){const i=docs.get(cur);if(i&&S.view==='edit'&&S.tab==='dados'&&S.cur===cur&&!S.ed)tDados(i)}else if(S.ed===ed&&ed)drawSheet()}},0))}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&CAM.on)camClose()});
 addEventListener('popstate',()=>{if(CAM.on)camClose(true)});
+(()=>{const el=$('#cam'),v=$('#camv');let d0=0,z0=1;const dist=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  el.addEventListener('touchstart',e=>{if(e.touches.length===2&&CAM.s){d0=Math.max(30,dist(e));z0=CAM.z}},{passive:true});
+  el.addEventListener('touchmove',e=>{if(e.touches.length!==2||!(d0>0)||!CAM.s)return;e.preventDefault();camZoom(z0*Math.pow(Math.max(1,dist(e))/d0,1.5))},{passive:false});
+  const end=e=>{if(e.touches.length<2)d0=0};el.addEventListener('touchend',end,{passive:true});el.addEventListener('touchcancel',end,{passive:true});
+  el.addEventListener('wheel',e=>{if(!CAM.s)return;e.preventDefault();camZoom(CAM.z*Math.exp(-e.deltaY/500))},{passive:false});
+  v.addEventListener('loadedmetadata',camBox);v.addEventListener('resize',camBox);addEventListener('resize',()=>{if(CAM.on)camBox()})})();
 
 /* ---------- modelo carregado do aparelho (.xlsx) ---------- */
 async function unzip(buf){const u=new Uint8Array(buf),dv=new DataView(buf),out={},td=new TextDecoder();let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('não é um .xlsx');
@@ -974,9 +999,9 @@ document.addEventListener('click',async e=>{
   else if(a==='inst'&&BIP){const ev=BIP;BIP=null;try{await ev.prompt();await ev.userChoice}catch(err){}vList()}
   else if(a==='instno'){instNo=true;try{localStorage.setItem('inspEstr.instNo','1')}catch(err){}vList()}
   else if(a==='cam'){const tt=t.dataset.t;if(tt==='nova'){if(!i)return;if(!S.ed)openA(newAnom(i.id));camOpen('anom')}else camOpen(tt)}
-  else if(a==='camshot')camShot();
+  else if(a==='camshot')camShot();else if(a==='camz')camZoom(+t.dataset.z);
   else if(a==='camx')camClose();
-  else if(a==='camtorch'&&CAM.s){const tr=CAM.s.getVideoTracks()[0];CAM.torch=!CAM.torch;t.setAttribute('aria-pressed',String(CAM.torch));tr.applyConstraints({advanced:[{torch:CAM.torch}]}).catch(()=>{})}
+  else if(a==='camtorch'&&CAM.s){const tr=CAM.s.getVideoTracks()[0];CAM.torch=!CAM.torch;t.setAttribute('aria-pressed',String(CAM.torch));tr.applyConstraints(camAdv()).catch(()=>{})}
   else if(a==='xshare'&&XF){try{await navigator.share({files:[XF],title:XF.name})}catch(err){if(err&&err.name!=='AbortError')st('Não foi possível compartilhar')}}
   else if(a==='xdown'&&XF&&dl){try{await dl.save({filename:XF.name,data:XF})}catch(err){st(dlErr(err))}}
 });

@@ -17,6 +17,10 @@ Preenche o relatório de inspeção estrutural no celular e no computador, com f
 
 Sem sinal, o app continua funcionando: o que for feito fica guardado no aparelho e é enviado quando a conexão voltar.
 
+## Câmera com zoom
+
+A câmera do app tem zoom: afaste dois dedos na imagem (pinça) ou toque nos botões 1×, 2×… acima do disparador. Quando o navegador libera o zoom da própria câmera do celular (Chrome no Android), o app usa esse zoom, que mantém a qualidade. Nos outros casos, o app amplia o centro da imagem até 3×, e a foto sai com o mesmo recorte que aparece na tela. O zoom volta a 1× sempre que a câmera é aberta.
+
 ## Modelo do relatório
 
 O arquivo .xlsx do modelo fica guardado no banco, liberado só para logins ativos. Ele **não** está neste repositório. Para trocar a versão do modelo: **Usuários → Enviar nova versão (.xlsx)**. Todos passam a usar o novo modelo automaticamente.
