@@ -97,6 +97,34 @@ textarea{min-height:92px;resize:vertical}
 .mnu button:hover,.mnu label.up:hover{background:var(--pan)}.mnu button:disabled{opacity:.5}.mnu .del{color:#c81e1e;font-weight:700}
 .mnu .mh{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px}.mnu .mh small{display:block;color:var(--mut);font-size:13px}
 .mnu .mi{padding:2px 12px 6px;font-size:13px;margin:0;color:var(--mut)}.mnu .aerr{margin:4px 8px 8px}
+/* versão de computador: menus no topo, faixa do app, botões de ação, abas largas, tabela com filtros e rodapé */
+.dnav:empty{display:none}.dnav{display:none}.dfoot{display:none}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--pan);margin:0 -20px;padding:12px 20px;border-bottom:1px solid var(--line)}
+.dhead .logo{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800;letter-spacing:.3px;color:var(--hi)}.dhead .logo img{border-radius:8px}.dhead .mut{font-size:14px}
+.dtool{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px;margin:14px 0 0;border-bottom:3px solid #3a3f47}
+.dbtn{display:inline-flex;align-items:center;gap:6px;background:#3a3f47;color:#fff;border:0;padding:9px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:6px 6px 0 0;min-height:38px}
+.dbtn.pri{background:var(--acc)}.dbtn:hover{filter:brightness(1.18)}.dbtn svg{width:18px;height:18px}
+.dtool .sp{flex:1}.dtool .seg2{margin:0 0 4px}
+.dseg{display:flex;gap:2px;margin:2px 0 0}
+.dseg button{flex:1;border:0;background:#c9cdd6;color:#1d2235;font:inherit;font-size:14px;font-weight:600;padding:9px;cursor:pointer}
+.dseg button[aria-pressed=true]{background:var(--band);color:#fff;box-shadow:inset 0 -3px 0 var(--acc2)}
+.dwrap{overflow:auto;max-height:calc(100vh - 300px);min-height:200px;border:1px solid var(--line);background:var(--bg);margin-top:2px}
+.dtab{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.dtab th{position:sticky;top:0;background:var(--pan);text-align:left;font-weight:600;padding:8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+.dtab .dfil th{top:35px;padding:4px 6px}
+.dtab .dfil input,.dtab .dfil select{width:100%;min-width:74px;min-height:0;height:28px;font:inherit;font-size:13px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.dtab td{padding:5px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.dtab tbody tr{cursor:pointer}.dtab tbody tr:nth-child(even){background:var(--card)}.dtab tbody tr:hover{background:#ffef0038}
+.dact{background:#14181c;color:#fff;border:0;border-radius:6px;padding:4px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.dvz{text-align:center;color:var(--mut);padding:24px!important;cursor:default}
+@media (min-width:1024px){
+  .dnav{display:flex;align-items:stretch;gap:2px;margin:0 6px;align-self:stretch}
+  .dnav button{background:none;border:0;color:#dfe6ff;font:inherit;font-size:15px;font-weight:600;padding:0 16px;cursor:pointer}
+  .dnav button:hover{color:#fff}.dnav button[aria-current=page]{color:var(--acc2);box-shadow:inset 0 -3px 0 var(--acc2)}
+  .dk .wrap{max-width:none;padding:0 20px 64px}.dk .tabs{margin-top:0}
+  .dfoot{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:#fff;padding:9px 20px;font-size:13px;gap:16px;justify-content:space-between}
+  .dfoot[hidden]{display:none}
+}
 .sec{border-top:1px solid var(--line);margin-top:22px;padding-top:4px}
 .sec>h3{margin-top:14px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.sec>h3 small{font-size:13px;color:var(--mut);font-weight:500}
 .seg{display:flex;gap:4px}.seg label{flex:1;position:relative}
@@ -158,9 +186,10 @@ details.help summary{cursor:pointer;font-weight:700;min-height:32px;display:flex
 </style>
 </head>
 <body>
-<header><button class="ib" id="back" aria-label="Voltar" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button><div class="ht"><h1 id="ttl">Inspeção Estrutural</h1><span class="st" id="st" role="status">Carregando…</span></div><button class="ib" id="menu" data-a="menu" aria-label="Mais opções" aria-haspopup="true" aria-expanded="false" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="19" r="2.1"/></svg></button></header>
+<header><button class="ib" id="back" aria-label="Voltar" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button><div class="ht"><h1 id="ttl">Inspeção Estrutural</h1><span class="st" id="st" role="status">Carregando…</span></div><nav class="dnav" id="dnav" aria-label="Seções"></nav><button class="ib" id="menu" data-a="menu" aria-label="Mais opções" aria-haspopup="true" aria-expanded="false" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="19" r="2.1"/></svg></button></header>
 <div class="mnu" id="mnu" hidden></div>
 <main class="wrap" id="main"></main>
+<footer class="dfoot" id="dfoot" hidden></footer>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Item da inspeção"></div>
 <div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="Câmera"><div class="camw" id="camw"><video id="camv" playsinline muted autoplay></video></div><div class="camf" id="camf"></div>
  <div class="camtop"><button class="ib" data-a="camx" aria-label="Fechar câmera">✕</button><span class="camn" id="camn"></span><button class="btn sm" data-a="camx">Concluir</button></div>
@@ -705,7 +734,7 @@ async function baixarFotos(i,btn){await busy(btn,'Juntando as fotos…',async()=
   if(can){if(box)box.innerHTML=`<div class="row"><button class="btn pri" data-a="fshare">Salvar no celular</button><button class="btn" data-a="fzip">Baixar .zip</button></div><p class="note">${info}. “Salvar no celular” abre o compartilhamento: no iPhone, escolha “Salvar imagens”.</p>`;st('Fotos prontas');return}
   await zipFotos();if(box)box.innerHTML=`<div class="row"><button class="btn sm" data-a="fzip">Baixar .zip de novo</button></div><p class="note">${info}.</p>`})}
 
-function vList(){
+function vList(){if(DESK()&&CFG)return vListD();
   $('#ttl').textContent='Inspeção Estrutural';$('#back').hidden=true;$('#menu').hidden=false;
   const L=insps(),na=[...docs.values()].filter(o=>o.kind==='anom').length;
   $('#main').innerHTML=`${CFG&&L.length?`<div class="sband"><label class="srch">${IC.search}<input id="q" type="search" placeholder="Pesquisar" value="${esc(S.q||'')}" autocomplete="off" aria-label="Pesquisar inspeções"></label></div>`:''}${instHTML()}${isAdm()&&pendN()?`<button class="inst ilink" data-a="users"><b>${pl(pendN(),'pedido aguardando','pedidos aguardando')} você</b><span>Cadastros novos e pedidos de senha nova. Toque para ver.</span></button>`:''}
@@ -722,12 +751,52 @@ function listCards(L){const q=nrm(S.q||''),F=q?L.filter(i=>nrm([i.d.tag,i.d.tipo
     if(s.venc)R.push(['Prazos vencidos',`<span class="bd pe">${s.venc}</span>`]);if(MODE!=='local'&&i.cri)R.push(['Registrado por',esc(i.cri.nome)]);if(i.updated)R.push(['Atualizado em',fhora(i.updated)]);
     return kcard('data-open',i.id,esc(d.tag||'Ativo sem TAG'),esc([d.tipo,d.unid].filter(Boolean).join(' · ')||'—'),i.gerais[0],R)}).join('')}
 const menuHTML=()=>`${MODE!=='local'&&ME?`<div class="mh">${IC.user}<span><b>${esc(ME.nome)}</b><small>Matrícula ${esc(ME.mat)}${isAdm()?' · administrador':''}</small></span></div>`:''}${CFG?`<p class="mi">Modelo: ${esc(CFG.name)}</p>`:''}${isAdm()?`<button data-a="users">Usuários e acessos${pendN()?`<span class="ct">${pendN()}</span>`:''}</button>`:''}${MODE==='local'||isAdm()?`<button data-a="ex" ${CFG?'':'disabled'}>Abrir exemplo</button>`:''}${dl?'<button data-a="exp">Backup completo (com fotos)</button>':''}${MODE==='local'||isAdm()?'<button data-a="imp">Restaurar backup</button>':''}${CFG&&MODE==='local'?'<label class="up">Trocar modelo (.xlsx)<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-up="tpl"></label>':''}${MODE!=='local'&&ME?`<button data-a="sair" class="${S.outArm?'del':''}">${S.outArm?'Sair mesmo assim':'Sair'}</button>${S.outArm?`<p class="aerr">${pl(dirty.size,'alteração ainda não foi enviada','alterações ainda não foram enviadas')} ao banco. Se sair agora, ela${dirty.size>1?'s':''} se perde${dirty.size>1?'m':''}. Conecte-se à internet e espere aparecer “Sincronizado”.</p>`:''}`:''}`;
+/* ---------- versão de computador (tela a partir de 1024 px) ---------- */
+const DQ=matchMedia('(min-width:1024px)'),DESK=()=>DQ.matches,DT={};
+function dRows(cols,rows,F){const fs=cols.filter(c=>c.f&&F[c.k]),R=rows.filter(r=>fs.every(c=>c.f==='s'?c.v(r)===F[c.k]:nrm(c.v(r)).includes(nrm(F[c.k]))));
+  return R.length?R.map(r=>`<tr ${r.at}>${cols.map(c=>{const v=c.v(r);return `<td${v&&!c.h?` title="${esc(v)}"`:''}>${c.h?c.h(r):esc(v)}</td>`}).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}" class="dvz">Nenhum registro com esses filtros.</td></tr>`}
+function dTable(id,cols,rows,F){const op=c=>[...new Set(rows.map(c.v).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));DT[id]={cols,rows};
+  return `<div class="dwrap"><table class="dtab"><thead><tr>${cols.map(c=>`<th scope="col">${c.l}</th>`).join('')}</tr><tr class="dfil">${cols.map(c=>`<th>${c.f==='t'?`<input data-df="${id}:${c.k}" value="${esc(F[c.k]||'')}" aria-label="Filtrar ${c.l}">`:c.f==='s'?`<select data-df="${id}:${c.k}" aria-label="Filtrar ${c.l}"><option value="">Todos</option>${op(c).map(o=>`<option${F[c.k]===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`:''}</th>`).join('')}</tr></thead><tbody id="${id}b">${dRows(cols,rows,F)}</tbody></table></div>`}
+function vListD(){
+  $('#ttl').textContent='Inspeção Estrutural';$('#back').hidden=true;$('#menu').hidden=false;S.df=S.df||{};
+  const L=insps(),PN=new Map(L.map(i=>[i.id,pend(i).length])),T=S.dt||'all',np=L.filter(i=>PN.get(i.id)).length;
+  const rows=L.filter(i=>T==='all'||(T==='pend'?PN.get(i.id):!PN.get(i.id))).map(i=>({i,s:sumOf(i),p:PN.get(i.id),at:`data-open="${esc(i.id)}"`}));
+  const cols=[{k:'a',l:'Ação',v:()=>'',h:()=>'<button class="dact">Abrir</button>'},{k:'tag',l:'TAG do ativo',f:'t',v:r=>r.i.d.tag||'Ativo sem TAG'},{k:'tipo',l:'Tipo de ativo',f:'s',v:r=>r.i.d.tipo||''},
+    {k:'unid',l:'Unidade',f:'s',v:r=>r.i.d.unid||''},{k:'data',l:'Data da inspeção',f:'t',v:r=>fdate(r.i.d.data)},{k:'it',l:'Itens',v:r=>String(r.s.A.length)},
+    {k:'nf',l:'Fotos',v:r=>String(r.s.A.reduce((n,a)=>n+fotosAll(a).length,0)+r.i.gerais.length)},
+    {k:'risco',l:'Risco máx.',f:'s',v:r=>r.s.nivel||'',h:r=>r.s.nivel?badge(CFG.calc.risk,r.s.nivel,r.s.pmax):''},
+    {k:'gut',l:'GUT máx.',f:'s',v:r=>r.s.prio||'',h:r=>r.s.prio?badge(CFG.calc.gutp,r.s.prio,r.s.gmax):''},
+    {k:'venc',l:'Prazos vencidos',v:r=>r.s.venc?String(r.s.venc):'',h:r=>r.s.venc?`<span class="bd pe">${r.s.venc}</span>`:''},
+    {k:'pend',l:'Pendências',v:r=>r.p?String(r.p):'',h:r=>r.p?`<span class="bd pe">${r.p}</span>`:'<span class="mut">nenhuma</span>'},
+    ...(MODE!=='local'?[{k:'cri',l:'Registrado por',f:'s',v:r=>r.i.cri?r.i.cri.nome:''}]:[]),{k:'upd',l:'Atualizado em',f:'t',v:r=>fhora(r.i.updated)}];
+  $('#main').innerHTML=`<div class="dhead"><span class="logo"><img src="icon-192.png" alt="" width="36" height="36">${esc('Inspeção Estrutural')}</span><span class="mut">${MODE!=='local'&&ME?`Usuário: <b>${esc(ME.nome)}</b> · Matrícula ${esc(ME.mat)}${isAdm()?' · administrador':''}`:'Dados guardados neste computador'}</span></div>
+  ${isAdm()&&pendN()?`<button class="inst ilink" data-a="users" style="margin-top:12px"><b>${pl(pendN(),'pedido aguardando','pedidos aguardando')} você</b><span>Cadastros novos e pedidos de senha nova. Toque para ver.</span></button>`:''}
+  <div class="dtool"><button class="dbtn pri" data-a="nova">+ Nova inspeção</button>${MODE==='local'||isAdm()?'<button class="dbtn" data-a="ex">Abrir exemplo</button>':''}${dl?'<button class="dbtn" data-a="exp">Backup completo (com fotos)</button>':''}${MODE==='local'||isAdm()?'<button class="dbtn" data-a="imp">Restaurar backup</button>':''}</div>
+  <div class="dseg" role="group" aria-label="Situação das inspeções">${[['all',`Todas (${L.length})`],['pend',`Com pendências (${np})`],['ok',`Prontas para emitir (${L.length-np})`]].map(([k,l])=>`<button data-a="dt" data-k="${k}" aria-pressed="${T===k}">${l}</button>`).join('')}</div>
+  ${L.length?dTable('insp',cols,rows,S.df.insp||(S.df.insp={})):`<div class="empty" style="margin-top:14px"><p><b>Nenhuma inspeção ainda.</b></p><p class="mut">Clique em “+ Nova inspeção” para começar.</p></div>`}`;
+  drawMenu()}
+function tItensD(i){
+  const A=anoms(i.id),num=new Map(A.map((a,k)=>[a.id,k+1])),Sc=new Map(A.map(a=>[a.id,score(a,i.d)]));S.df=S.df||{};
+  const L=S.sort==='risco'?[...A].sort((a,b)=>(Sc.get(b.id).pont??-1)-(Sc.get(a.id).pont??-1)):S.sort==='gut'?[...A].sort((a,b)=>(Sc.get(b.id).gut??-1)-(Sc.get(a.id).gut??-1)):A;
+  const rows=L.map(a=>({a,s:Sc.get(a.id),n:num.get(a.id),E:ensL(a).filter(e=>e.nome),sp:SPECIAL(a.manif),at:`data-ea="${esc(a.id)}"`}));
+  const cols=[{k:'a',l:'Ação',v:()=>'',h:()=>'<button class="dact">Editar</button>'},{k:'n',l:'Nº',f:'t',v:r=>String(r.n)},{k:'manif',l:'Manifestação patológica',f:'s',v:r=>r.a.manif||''},
+    {k:'elem',l:'Elemento / sistema',f:'s',v:r=>r.a.elem||''},{k:'mat',l:'Material',f:'s',v:r=>r.a.mat||''},{k:'loc',l:'Localização',f:'t',v:r=>r.a.loc||''},
+    {k:'risco',l:'Risco',f:'s',v:r=>r.sp?'':r.s.nivel||'Pendente',h:r=>r.sp?'<span class="mut">—</span>':r.s.nivel?badge(CFG.calc.risk,r.s.nivel,r.s.pont):'<span class="bd pe">Pendente</span>'},
+    {k:'gut',l:'GUT',f:'s',v:r=>r.sp?'':r.s.prio||'Pendente',h:r=>r.sp?'<span class="mut">—</span>':r.s.prio?badge(CFG.calc.gutp,r.s.prio,'GUT '+r.s.gut):'<span class="bd pe">Pendente</span>'},
+    {k:'prazo',l:'Prazo',f:'t',v:r=>fdate(r.s.prazo)},{k:'fotos',l:'Fotos',v:r=>String(r.a.fotos.length)},{k:'ens',l:'Ensaios',f:'t',v:r=>r.E.map(e=>e.nome).join('; ')},{k:'descr',l:'Descrição',f:'t',v:r=>r.a.descr||''}];
+  $('#tb').innerHTML=`<div class="dtool"><label class="dbtn pri up">${IC.img} Novo item com fotos da galeria<input type="file" accept="image/*" multiple data-up="nova"></label>${canCam()?'<button class="dbtn" data-a="cam" data-t="nova">Fotografar novo item</button>':''}<button class="dbtn" data-a="novaA">+ Registrar sem foto</button><span class="sp"></span>${A.length>1?`<div class="seg2" role="group" aria-label="Ordenar itens">${[['reg','Registro'],['risco','Risco'],['gut','GUT']].map(([k,l])=>`<button data-sort="${k}" aria-pressed="${S.sort===k}">${l}</button>`).join('')}</div>`:''}</div>
+  ${A.length?dTable('itens',cols,rows,S.df.itens||(S.df.itens={})):`<div class="empty" style="margin-top:14px"><p><b>Nenhum item registrado.</b></p><p class="mut">Use os botões acima para registrar o primeiro item.</p></div>`}`}
+function dChrome(){const d=DESK()&&!!CFG&&(MODE==='local'||AU.st==='in');document.body.classList.toggle('dk',d&&(S.view==='list'||S.view==='edit'&&S.tab==='itens'));
+  const nv=$('#dnav');if(nv)nv.innerHTML=d?`<button data-a="home"${S.view==='list'?' aria-current="page"':''}>Inspeções</button>${CONF.acomp?`<button data-a="acomp"${S.view==='acomp'?' aria-current="page"':''}>Acompanhamento</button>`:''}${isAdm()?`<button data-a="users"${S.view==='users'?' aria-current="page"':''}>Usuários</button>`:''}`:'';
+  const f=$('#dfoot');if(!f)return;if(!d){f.hidden=true;return}const i=S.view==='edit'?docs.get(S.cur):null,L=insps(),onde=MODE==='local'?'Dados guardados neste computador':'Banco da equipe';
+  f.innerHTML=i?`<span><b>${esc(i.d.tag||'Inspeção')}</b> &nbsp;|&nbsp; ${pl(anoms(i.id).length,'item','itens')} &nbsp;|&nbsp; Modelo: ${esc(CFG.name)}</span><span>${onde}</span>`
+    :`<span><b>${pl(L.length,'inspeção','inspeções')}</b> &nbsp;|&nbsp; ${pl(L.reduce((n,x)=>n+anoms(x.id).length,0),'item','itens')} &nbsp;|&nbsp; Modelo: ${esc(CFG.name)}</span><span>${onde}</span>`;f.hidden=false}
 function drawMenu(){const m=$('#mnu'),b=$('#menu');if(!m||!b)return;const on=!!S.menu&&!b.hidden;b.setAttribute('aria-expanded',String(on));if(!on){m.hidden=true;m.innerHTML='';return}m.innerHTML=menuHTML();m.hidden=false}
 function vEdit(){
   const i=docs.get(S.cur);if(!i||!CFG){S.view='list';return vList()}
   $('#ttl').textContent=i.d.tag||'Inspeção';$('#back').hidden=false;S.fab=false;
   const n=anoms(i.id).length;
-  $('#main').innerHTML=`${S.tab==='itens'&&n?`<div class="sband"><label class="srch">${IC.search}<input id="qi" type="search" placeholder="Pesquisar itens" value="${esc(S.qi||'')}" autocomplete="off" aria-label="Pesquisar itens"></label></div>`:''}<div class="tabs" role="tablist">${[['dados','Dados'],['itens',`Itens<span class="ct">${n}</span>`],['rel','Relatório']].map(([k,l])=>`<button role="tab" aria-selected="${S.tab==k}" data-tab="${k}">${l}</button>`).join('')}</div><div id="tb"></div>`;
+  $('#main').innerHTML=`${S.tab==='itens'&&n&&!DESK()?`<div class="sband"><label class="srch">${IC.search}<input id="qi" type="search" placeholder="Pesquisar itens" value="${esc(S.qi||'')}" autocomplete="off" aria-label="Pesquisar itens"></label></div>`:''}<div class="tabs" role="tablist">${[['dados','Dados'],['itens',`Itens<span class="ct">${n}</span>`],['rel','Relatório']].map(([k,l])=>`<button role="tab" aria-selected="${S.tab==k}" data-tab="${k}">${l}</button>`).join('')}</div><div id="tb"></div>`;
   ({dados:tDados,itens:tItens,rel:tRel})[S.tab](i);
 }
 const withCur=(opts,v)=>v===''||v==null||(opts||[]).some(o=>String(o)===String(v))?(opts||[]):[...(opts||[]),v];
@@ -745,7 +814,7 @@ function tDados(i){const d=i.d,L=CFG.L,H=CFG.hdrLab;
   hydrate($('#tb'))}
 const capaHTML=i=>{const G=i.gerais,fm=S.fora&&S.fora.k==='capa'?S.fora.t:'';if(fm)S.fora=null;return `${fm?`<p class="note" role="status">${esc(fm)}</p>`:''}${G.length?`<div class="tiles">${G.map((f,j)=>`<div class="tile"><div class="im" ${bgFull(f)}><button data-rmg="${j}" aria-label="Remover foto geral ${j+1}">✕</button></div><input data-legg="${j}" value="${esc(f.leg)}" placeholder="Legenda" aria-label="Legenda da foto geral ${j+1}"></div>`).join('')}</div>`:'<p class="mut" style="margin-top:0">Vão para o quadro “Foto geral do ativo” da planilha, lado a lado.</p>'}
   ${G.length<MAXG?`<div class="cap">${camBtn('capa','Câmera')}<label class="btn up">${IC.img} Galeria (várias)<input type="file" accept="image/*" multiple data-up="capa"></label></div>`:''}`};
-function tItens(i){
+function tItens(i){if(DESK())return tItensD(i);
   const A=anoms(i.id),num=new Map(A.map((a,k)=>[a.id,k+1])),Sc=new Map(A.map(a=>[a.id,score(a,i.d)]));
   const L0=S.sort==='risco'?[...A].sort((a,b)=>(Sc.get(b.id).pont??-1)-(Sc.get(a.id).pont??-1)):S.sort==='gut'?[...A].sort((a,b)=>(Sc.get(b.id).gut??-1)-(Sc.get(a.id).gut??-1)):A,
     q=nrm(S.qi||''),L=q?L0.filter(a=>nrm([num.get(a.id),a.manif,a.elem,a.mat,a.loc,a.descr,...ensL(a).map(e=>e.nome)].join(' ')).includes(q)):L0;
@@ -1044,7 +1113,8 @@ async function loadTplFile(file){st('Lendo o modelo…');try{const z=await unzip
   catch(e){tplErr='Não foi possível usar este arquivo como modelo ('+(e instanceof AppErr?msgErr(e):(e.message||'erro'))+').';st('Modelo não carregado');render()}}
 
 /* ---------- eventos ---------- */
-function render(){const keep=S.menu&&S.outArm;$('#menu').hidden=true;S.menu=keep;drawMenu();if(MODE!=='local'&&AU.st!=='in'){AU.st==='out'?vLogin():AU.st==='pend'?vPend():vBoot();return}
+function render(){render0();dChrome()}
+function render0(){const keep=S.menu&&S.outArm;$('#menu').hidden=true;S.menu=keep;drawMenu();if(MODE!=='local'&&AU.st!=='in'){AU.st==='out'?vLogin():AU.st==='pend'?vPend():vBoot();return}
   if(S.view==='users'&&!isAdm())S.view='list';S.view==='list'?vList():S.view==='users'?vUsers():vEdit();saveNav()}
 function onRemote(){if(S.ed||AU.st!=='in'||S.view==='users')return;if(S.view==='edit'&&S.tab==='dados'){const c=document.querySelector('[data-tab=itens] .ct');if(c)c.textContent=anoms(S.cur).length}if(S.view==='list')vList();else if(S.tab!=='dados')vEdit();else if(!docs.has(S.cur)){S.view='list';vList()}}
 document.addEventListener('click',e=>{if(S.menu&&!e.target.closest('#mnu,#menu')){S.menu=false;drawMenu()}
@@ -1053,11 +1123,13 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-a],[data-open],[data-tab],[data-ea],[data-rmf],[data-rmg],[data-sort],[data-setcd],[data-setaf],[data-ens],[data-atab],[data-ua]');if(!t)return;
   const a=t.dataset.a,i=docs.get(S.cur);if(S.outArm&&a!=='sair')S.outArm=false;
   if(a==='menu'){S.menu=!S.menu;drawMenu();return}
+  if(a==='home'){S.view='list';render();scrollTo(0,0);return}
+  if(a==='dt'){S.dt=t.dataset.k;render();return}
   if(a==='fab'&&i){S.fab=!S.fab;tItens(i);return}
   if(S.menu&&t.closest('#mnu')&&a!=='sair'){S.menu=false;drawMenu()}
   if(t.dataset.atab){AU.tab=t.dataset.atab;AU.err='';AU.msg='';vLogin();return}
   if(t.dataset.ua){userAct(t);return}
-  if(t.dataset.open){S.qi='';S.cur=t.dataset.open;S.view='edit';S.tab='itens';S.delArm=false;render();scrollTo(0,0)}
+  if(t.dataset.open){S.qi='';if(S.df)S.df.itens={};S.cur=t.dataset.open;S.view='edit';S.tab='itens';S.delArm=false;render();scrollTo(0,0)}
   else if(t.dataset.tab){S.tab=t.dataset.tab;S.delArm=false;render()}
   else if(t.dataset.sort){S.sort=t.dataset.sort;render()}
   else if(t.dataset.ea){const x=docs.get(t.dataset.ea);if(x)openA(x)}
@@ -1104,8 +1176,10 @@ document.addEventListener('submit',e=>{const f=e.target;
   if(f.id==='fauth'){e.preventDefault();doAuth(f);return}
   if(f.dataset&&f.dataset.pwf){e.preventDefault();const pw=String(new FormData(f).get('pw')||''),uid=f.dataset.pwf;if(pw.length<6){st('A senha precisa ter pelo menos 6 caracteres');return}
     B.resetPw(uid,pw).then(()=>{S.pwFor='';st('Senha alterada. Passe a nova senha para a pessoa.');vUsers()},err=>st(msgErr(err)))}});
+DQ.addEventListener('change',()=>render());
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(CAM.on)camClose();else if(S.ed)closeA(false);else if(S.menu){S.menu=false;drawMenu();$('#menu').focus()}else if(S.fab){S.fab=false;const ci=docs.get(S.cur);if(ci)tItens(ci)}}});
-$('#main').addEventListener('input',e=>{const el=e.target;if(el.id==='q'){S.q=el.value;const l=$('#lst');if(l){l.innerHTML=listCards(insps());hydrate(l)}}else if(el.id==='qi'){S.qi=el.value;const ci=docs.get(S.cur);if(ci)tItens(ci)}});
+$('#main').addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.df){const [id,k]=el.dataset.df.split(':'),t=DT[id];S.df=S.df||{};(S.df[id]=S.df[id]||{})[k]=el.value;if(t)$('#'+id+'b').innerHTML=dRows(t.cols,t.rows,S.df[id]);return}
+  if(el.id==='q'){S.q=el.value;const l=$('#lst');if(l){l.innerHTML=listCards(insps());hydrate(l)}}else if(el.id==='qi'){S.qi=el.value;const ci=docs.get(S.cur);if(ci)tItens(ci)}});
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='crit')S.critOpen=e.target.open},true);
 $('#main').addEventListener('input',e=>{const el=e.target,i=docs.get(S.cur);if(!i)return;
   if(el.dataset.k&&el.tagName!=='SELECT'){i.d[el.dataset.k]=el.value;if(el.dataset.k==='tag')$('#ttl').textContent=el.value||'Inspeção';persist(i)}
